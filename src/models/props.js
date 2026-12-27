@@ -33,12 +33,15 @@ const M = {
 };
 
 // ---------- helpers ----------
-const rbox = (w, h, d, r = 0.01, m = M.white(), seg = 3) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4)), m);
+// Geometry detail (the game lowers it for performance; the gallery keeps full detail)
+export const DETAIL = { seg: 3, k: 1 };
+const dk = (n, min = 4) => Math.max(min, Math.round(n * DETAIL.k));
+const rbox = (w, h, d, r = 0.01, m = M.white(), seg = 3) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, Math.min(seg, DETAIL.seg), Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4)), m);
 const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-const cyl = (rt, rb, h, m, seg = 24, open = false) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, open), m);
-const sph = (r, m, s = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, s, Math.round(s * 0.75)), m);
-const tor = (R, r, m, arc = Math.PI * 2, s = 48) => new THREE.Mesh(new THREE.TorusGeometry(R, r, 12, s, arc), m);
-const tube = (pts, r, m, closed = false, seg = 64) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed, 'catmullrom', 0.1), seg, r, 10, closed), m);
+const cyl = (rt, rb, h, m, seg = 24, open = false) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, dk(seg, 6), 1, open), m);
+const sph = (r, m, s = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, dk(s, 6), dk(Math.round(s * 0.75), 4)), m);
+const tor = (R, r, m, arc = Math.PI * 2, s = 48) => new THREE.Mesh(new THREE.TorusGeometry(R, r, dk(12, 5), dk(s, 8), arc), m);
+const tube = (pts, r, m, closed = false, seg = 64) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed, 'catmullrom', 0.1), dk(seg, 6), r, dk(10, 5), closed), m);
 const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const group = (name, ...ch) => { const g = new THREE.Group(); g.name = name; ch.forEach((c) => g.add(c)); return g; };
 function caster(r = 0.04) {
@@ -709,7 +712,8 @@ export function privacyCurtain() {
 export function ceilingLight(o = {}) {
   const g = group('Fluorescent light');
   g.add(at(rbox(1.22, 0.06, 0.32, 0.01, M.white()), 0, 0, 0));
-  const tubeMat = mat('fluoro', { color: '#ffffff', emissive: '#e8fbff', emissiveIntensity: o.off ? 0 : 3.5, roughness: 0.2 });
+  const lvl = o.off ? 0 : o.dim ?? 1;
+  const tubeMat = mat('fluoro' + lvl, { color: lvl ? '#ffffff' : '#9aa3a8', emissive: '#e8fbff', emissiveIntensity: 3.5 * lvl, roughness: 0.2 });
   g.add(at(cyl(0.013, 0.013, 1.15, tubeMat, 12), 0, -0.035, -0.07, 0, 0, Math.PI / 2), at(cyl(0.013, 0.013, 1.15, tubeMat, 12), 0, -0.035, 0.07, 0, 0, Math.PI / 2));
   const grid = mat('louver', { color: '#dfe5ea', metalness: 0.8, roughness: 0.3 });
   for (let i = 0; i < 9; i++) g.add(at(box(0.004, 0.03, 0.3, grid), -0.56 + i * 0.14, -0.04, 0));
@@ -804,3 +808,5 @@ export const PROPS = [
   ['callbell', 'Call bell', callBell, 'Patients ring it while you hide. Every time.'],
   ['light', 'Fluorescent light', ceilingLight, 'Flickers when she\'s near.'],
 ];
+
+export { M, rbox, box, cyl, sph, tor, tube, at, group, label, texMat, caster, wrap };

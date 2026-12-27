@@ -26,7 +26,7 @@ export function eyes(THREE, lm, o = {}) {
     pupil.name = 'pupil';
     g.add(white, iris, pupil);
     if (o.tears) {
-      const tear = new THREE.Mesh(new THREE.SphereGeometry(r * 0.35, 12, 10), M(THREE, '#bfe6ff', { roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.7, clearcoat: 1 }));
+      const tear = new THREE.Mesh(new THREE.SphereGeometry(r * 0.35, 12, 10), M(THREE, '#bfe6ff', { roughness: 0.05, transparent: true, opacity: 0.6, clearcoat: 1 }));
       tear.scale.set(1, 1.5, 0.7);
       tear.position.set(0, -r * 1.25, r * 0.6);
       tear.name = 'tear';

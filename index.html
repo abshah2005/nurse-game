@@ -2,106 +2,135 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Code Brown: model gallery</title>
-<meta name="claude:search" content="A 3D model gallery for a hospital hide-and-run comedy game. Spin and inspect the grumpy head nurse, the intern player, five patients, items like the anesthesia syringe and props like beds and lockers, and play her walk, run, stuck and sleep animations. Dark night-shift hospital look with sculpted, clay-style characters.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Code Brown: Night Shift</title>
+<meta name="claude:search" content="A first-person 3D hospital game test build: walk, run, crouch and look behind you through a night-shift hospital with wards, an ICU, a staff lounge and long corridors while a grumpy head nurse patrols. Works with keyboard and mouse or touch controls. Comedy horror, hide-and-run genre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <style>
-:root{color-scheme:dark;--bg:#0c2226;--panel:#11303a;--line:#1f4a55;--ink:#e9f4f1;--mute:#9fc1bb;--mint:#7fd3c1;--accent:#ff5a3c;--navy:#25365c}
+:root{color-scheme:dark;--bg:#081619;--panel:#0f2a31;--line:#1f4a55;--ink:#eef7f4;--mute:#9fc1bb;--mint:#7fd3c1;--accent:#ff5a3c}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
-button,input{font:inherit;color:inherit}
-#app{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
-header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0a1c20}
-h1{font:400 24px/1.05 'Archivo Black',Inter,sans-serif;margin:0;letter-spacing:.01em}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,select{font:inherit;color:inherit}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0f2f35ee,#050e10f5);z-index:20}
+.overlay[hidden]{display:none}
+.box{width:min(560px,100%);max-height:100%;overflow:auto}
+h1{font:400 clamp(40px,9vw,72px)/1 'Archivo Black',Inter,sans-serif;margin:0}
 h1 b{color:var(--accent);font-weight:400}
-header .sub{color:var(--mute);font-size:13px}
-header .sp{flex:1}
-#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.tabs{display:flex;gap:4px;padding:10px 10px 6px}
-.tabs button{flex:1;min-height:40px;border:1px solid var(--line);background:transparent;border-radius:10px;cursor:pointer;font-weight:600}
-.tabs button[aria-selected=true]{background:var(--mint);color:#08302a;border-color:var(--mint)}
-#list{overflow:auto;padding:4px 10px 12px;display:flex;flex-direction:column;gap:6px}
-#list button{display:block;text-align:left;width:100%;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid transparent;background:#14394444;cursor:pointer}
-#list button:hover{background:#1a4450}
-#list button[aria-current=true]{border-color:var(--mint);background:#18424d}
-#list b{display:block;font-weight:700}
-#list span{display:block;color:var(--mute);font-size:13px;line-height:1.3}
-#stage{position:relative;min-height:0}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;pointer-events:none}
-.card{pointer-events:auto;background:#0b1f24e6;border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px)}
-#info{max-width:330px;position:absolute;left:14px;top:12px;bottom:auto}
-#info p{font-size:14px}
-#info h2{margin:0 0 4px;font:400 22px/1.1 'Archivo Black',Inter,sans-serif}
-#info p{margin:0;color:var(--mute)}
-#info .stats{margin-top:6px;font-size:13px;color:#7fa6a0}
-#ctrls{display:flex;flex-direction:column;gap:8px;max-width:640px;margin-left:auto}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.row label{color:var(--mute);font-size:13px;margin-right:4px}
-.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#143943;cursor:pointer;font-weight:600}
-.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-input[type=text]{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#0a1a1e;padding:0 12px;font-size:16px;width:170px}
-input[type=range]{width:120px;accent-color:var(--accent)}
-.tools{position:absolute;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none;font-weight:600}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media (max-width:760px){
-  body{overflow:auto}
-  #app{grid-template-columns:1fr;grid-template-rows:auto 58vh auto;height:auto}
-  #stage{grid-row:2}
-  #side{grid-row:3;border-right:0;border-top:1px solid var(--line)}
-  #list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory}
-  #list button{min-width:180px;scroll-snap-align:start}
-  header .sub{display:none}
-  #hud{position:static;padding:10px;background:var(--bg)}
-  #info{position:static;max-width:none}
-  #stage{display:flex;flex-direction:column}
-  canvas{flex:1;min-height:0}
-}
+.tag{color:var(--mint);font-weight:700;margin:6px 0 16px}
+p{color:var(--mute);margin:0 0 14px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.btn{color:var(--ink);min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:#143943;cursor:pointer;font-weight:700;text-decoration:none;display:inline-flex;align-items:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:17px}
+.keys[hidden]{display:none}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;color:var(--mute)}
+.keys kbd{font:700 12px Inter;background:#1a3d46;border:1px solid var(--line);border-radius:6px;padding:3px 7px;color:var(--ink);white-space:nowrap}
+.settings{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 14px;align-items:center;margin:10px 0}
+.settings label{color:var(--mute);font-size:14px}
+.settings input[type=text],.settings select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0a1a1e;padding:0 12px;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+#loadbar{height:6px;background:#143943;border-radius:9px;overflow:hidden;margin:12px 0 4px}
+#loadbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#loadtxt{font-size:13px;color:var(--mute)}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff9;box-shadow:0 0 0 1px #0006}
+#stam{position:absolute;left:50%;bottom:28px;width:min(260px,50vw);height:8px;margin-left:min(-130px,-25vw);border-radius:9px;background:#0008;overflow:hidden;opacity:0;transition:opacity .3s}
+#stam i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7fd3c1,#d6f5ee);border-radius:9px}
+#stam.tired i{background:linear-gradient(90deg,#ff5a3c,#ff9a7a)}
+#room{position:absolute;left:50%;top:16%;transform:translateX(-50%);font:400 clamp(20px,4vw,34px)/1 'Archivo Black',Inter;letter-spacing:.04em;color:#fff;text-shadow:0 2px 12px #000a;opacity:0;transition:opacity .6s;white-space:nowrap}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:#000a;padding:8px 14px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s}
+#mode{position:absolute;left:14px;top:12px;background:#0b1f24d0;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+#mode b{color:var(--accent)}
+#pauseBtn{position:absolute;right:12px;top:10px;pointer-events:auto;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:#0b1f24d0;font-size:18px;cursor:pointer}
+#flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,#c8000099);opacity:0;transition:opacity .25s;display:grid;place-items:center}
+#flash span{font:400 clamp(36px,8vw,80px)/1 'Archivo Black',Inter;color:#fff;text-shadow:0 4px 20px #000}
+#lbv{position:absolute;inset:0;box-shadow:inset 0 0 120px 30px #000c;opacity:0;transition:opacity .15s}
+/* touch */
+#touch{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
+.touch #touch{display:block}
+.touch #cross{display:none}
+#stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #fff5;background:#0003;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fffa}
+.tbtn{position:absolute;width:68px;height:68px;border-radius:50%;border:2px solid #fff6;background:#0b1f24b0;color:#fff;font:700 13px Inter;display:grid;place-items:center;text-align:center;line-height:1.1}
+.tbtn.on{background:var(--accent);border-color:var(--accent)}
+#bRun{right:22px;bottom:110px;width:80px;height:80px}
+#bLook{right:118px;bottom:40px;font-size:24px}
+#bCrouch{right:22px;bottom:22px;width:60px;height:60px}
+#bAct{right:118px;bottom:126px;width:58px;height:58px;display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app">
-  <header>
-    <h1>CODE <b>BROWN</b></h1>
-    <div class="sub">Night Shift · Phase 1: 3D models. Spin, zoom, play animations, then tell me what to change.</div>
-    <div class="sp"></div>
-  </header>
-  <aside id="side">
-    <div class="tabs" role="tablist">
-      <button role="tab" id="t-chars" aria-selected="true">Characters</button>
-      <button role="tab" id="t-items" aria-selected="false">Items</button>
-      <button role="tab" id="t-props" aria-selected="false">Props</button>
-    </div>
-    <nav id="list" aria-label="Models"></nav>
-  </aside>
-  <main id="stage">
-    <canvas id="c" aria-label="3D model viewer"></canvas>
-    <div id="loading">Loading the Head Nurse…</div>
-    <div class="tools">
-      <button class="chip" id="lineup">Line-up</button>
-      <button class="chip" id="spin" aria-pressed="true">Turntable</button>
-      <button class="chip" id="camFace">Face</button>
-      <button class="chip" id="camFull">Full</button>
-    </div>
-    <div class="card" id="info"><h2 id="iname">Head Nurse</h2><p id="idesc"></p><div class="stats" id="istats"></div></div>
-    <div id="hud">
-      <div class="card" id="ctrls">
-        <div class="row" id="clips"></div>
-        <div class="row" id="nurseRow">
-          <label for="nname">Head Nurse name</label><input type="text" id="nname" maxlength="18" value="Gertrude">
-          <label for="wig">Wiggle</label><input type="range" id="wig" min="0" max="2.5" step="0.05" value="1.2">
-          <label for="jig">Jiggle</label><input type="range" id="jig" min="0" max="2.5" step="0.05" value="1.2">
-        </div>
-      </div>
-    </div>
-  </main>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="lbv"></div>
+  <div id="cross"></div>
+  <div id="room"></div>
+  <div id="prompt"></div>
+  <div id="stam"><i></i></div>
+  <div id="mode">Head Nurse: <b id="modeTxt">patrolling</b></div>
+  <button id="pauseBtn" aria-label="Pause">❚❚</button>
+  <div id="flash"><span>CAUGHT!</span></div>
 </div>
-<script type="module" src="src/gallery.js"></script>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div class="tbtn" id="bRun">RUN</div>
+  <div class="tbtn" id="bLook" aria-label="Look behind">👀</div>
+  <div class="tbtn" id="bCrouch">CROUCH</div>
+  <div class="tbtn" id="bAct">✋</div>
+</div>
+
+<div class="overlay" id="title">
+  <div class="box">
+    <h1>CODE <b>BROWN</b></h1>
+    <div class="tag">Night Shift · Phase 2 test build</div>
+    <p>Explore the hospital at night. The Head Nurse is on patrol. Try running, crouching and <b>looking behind you</b>. Turn on <b>Chase test</b> in the menu to make her come after you, and lure her through the orange <b>STAFF ONLY</b> doors: her hips get stuck.</p>
+    <div id="loadbar"><i></i></div>
+    <div id="loadtxt">Loading…</div>
+    <div class="btns">
+      <button class="btn primary" id="startBtn" disabled>Loading…</button>
+      <a class="btn" href="gallery.html">Model gallery</a>
+    </div>
+    <div class="keys" id="keysDesk">
+      <kbd>W A S D</kbd><span>move</span>
+      <kbd>Mouse</kbd><span>look</span>
+      <kbd>Shift</kbd><span>run (watch your stamina)</span>
+      <kbd>C</kbd><span>crouch</span>
+      <kbd>Q / Right mouse</kbd><span>hold to look behind while running</span>
+      <kbd>Esc</kbd><span>menu &amp; settings</span>
+    </div>
+    <div class="keys" id="keysTouch" hidden>
+      <kbd>Left thumb</kbd><span>move (push to the edge to run)</span>
+      <kbd>Right thumb</kbd><span>drag to look</span>
+      <kbd>RUN</kbd><span>hold to sprint</span>
+      <kbd>👀</kbd><span>hold to look behind</span>
+      <kbd>❚❚</kbd><span>menu &amp; settings</span>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="box">
+    <h1 style="font-size:44px">PAUSED</h1>
+    <div class="settings">
+      <label for="sName">Head Nurse name</label><input type="text" id="sName" maxlength="18">
+      <label for="sMode">Head Nurse</label>
+      <select id="sMode"><option value="patrol">Patrol (walks her route)</option><option value="chase">Chase test (comes after you)</option><option value="frozen">Frozen (stands still)</option></select>
+      <label for="sSens">Look sensitivity</label><input type="range" id="sSens" min="0.3" max="2.5" step="0.05">
+      <label for="sInv">Invert look up/down</label><input type="checkbox" id="sInv">
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="resumeBtn">Resume</button>
+      <button class="btn" id="respawnBtn">Back to the lounge</button>
+      <a class="btn" href="gallery.html">Model gallery</a>
+    </div>
+    <p id="stats" style="font-size:12px"></p>
+  </div>
+</div>
+<script type="module" src="src/game/main.js"></script>
 </body>
 </html>

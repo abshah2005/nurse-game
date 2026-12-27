@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script></head><body><script type="module">
+import * as P from '../../src/models/props.js'; import * as F from '../../src/models/furniture.js';
+const bad = [];
+for (const [k, fn] of Object.entries({ ...P, ...F })) {
+  if (typeof fn !== 'function' || /^(mat|canvasTex|rbox|box|cyl|sph|tor|tube|at|group|label|texMat|caster|wrap)$/.test(k)) continue;
+  let o; try { o = fn(k === 'wallSign' ? 'X' : k === 'handrail' ? 3 : {}); } catch (e) { bad.push(k + ' threw ' + e.message); continue; }
+  o.traverse?.((m) => { if (m.isMesh) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) if (isNaN(a[i])) { bad.push(k + ':' + m.geometry.type + JSON.stringify(m.geometry.parameters)); break; } } });
+}
+window.__game = { ready: () => true, start() {} }; window.__nan = bad;
+</script></body></html>

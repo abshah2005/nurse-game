@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Brown: model gallery</title>
+<meta name="claude:search" content="A 3D model gallery for a hospital hide-and-run comedy game. Spin and inspect the grumpy head nurse, the intern player, five patients, items like the anesthesia syringe and props like beds and lockers, and play her walk, run, stuck and sleep animations. Dark night-shift hospital look with sculpted, clay-style characters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#0c2226;--panel:#11303a;--line:#1f4a55;--ink:#e9f4f1;--mute:#9fc1bb;--mint:#7fd3c1;--accent:#ff5a3c;--navy:#25365c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0a1c20}
+h1{font:400 24px/1.05 'Archivo Black',Inter,sans-serif;margin:0;letter-spacing:.01em}
+h1 b{color:var(--accent);font-weight:400}
+header .sub{color:var(--mute);font-size:13px}
+header .sp{flex:1}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:4px;padding:10px 10px 6px}
+.tabs button{flex:1;min-height:40px;border:1px solid var(--line);background:transparent;border-radius:10px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--mint);color:#08302a;border-color:var(--mint)}
+#list{overflow:auto;padding:4px 10px 12px;display:flex;flex-direction:column;gap:6px}
+#list button{display:block;text-align:left;width:100%;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid transparent;background:#14394444;cursor:pointer}
+#list button:hover{background:#1a4450}
+#list button[aria-current=true]{border-color:var(--mint);background:#18424d}
+#list b{display:block;font-weight:700}
+#list span{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+#stage{position:relative;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+.card{pointer-events:auto;background:#0b1f24e6;border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px)}
+#info{max-width:330px;position:absolute;left:14px;top:12px;bottom:auto}
+#info p{font-size:14px}
+#info h2{margin:0 0 4px;font:400 22px/1.1 'Archivo Black',Inter,sans-serif}
+#info p{margin:0;color:var(--mute)}
+#info .stats{margin-top:6px;font-size:13px;color:#7fa6a0}
+#ctrls{display:flex;flex-direction:column;gap:8px;max-width:640px;margin-left:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row label{color:var(--mute);font-size:13px;margin-right:4px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#143943;cursor:pointer;font-weight:600}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=text]{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#0a1a1e;padding:0 12px;font-size:16px;width:170px}
+input[type=range]{width:120px;accent-color:var(--accent)}
+.tools{position:absolute;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none;font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){
+  body{overflow:auto}
+  #app{grid-template-columns:1fr;grid-template-rows:auto 58vh auto;height:auto}
+  #stage{grid-row:2}
+  #side{grid-row:3;border-right:0;border-top:1px solid var(--line)}
+  #list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory}
+  #list button{min-width:180px;scroll-snap-align:start}
+  header .sub{display:none}
+  #hud{position:static;padding:10px;background:var(--bg)}
+  #info{position:static;max-width:none}
+  #stage{display:flex;flex-direction:column}
+  canvas{flex:1;min-height:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>CODE <b>BROWN</b></h1>
+    <div class="sub">Night Shift · Phase 1: 3D models. Spin, zoom, play animations, then tell me what to change.</div>
+    <div class="sp"></div>
+    <a class="chip" href="index.html" style="display:inline-flex;align-items:center;text-decoration:none">▶ Play test build</a>
+  </header>
+  <aside id="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-chars" aria-selected="true">Characters</button>
+      <button role="tab" id="t-items" aria-selected="false">Items</button>
+      <button role="tab" id="t-props" aria-selected="false">Props</button>
+    </div>
+    <nav id="list" aria-label="Models"></nav>
+  </aside>
+  <main id="stage">
+    <canvas id="c" aria-label="3D model viewer"></canvas>
+    <div id="loading">Loading the Head Nurse…</div>
+    <div class="tools">
+      <button class="chip" id="lineup">Line-up</button>
+      <button class="chip" id="spin" aria-pressed="true">Turntable</button>
+      <button class="chip" id="camFace">Face</button>
+      <button class="chip" id="camFull">Full</button>
+    </div>
+    <div class="card" id="info"><h2 id="iname">Head Nurse</h2><p id="idesc"></p><div class="stats" id="istats"></div></div>
+    <div id="hud">
+      <div class="card" id="ctrls">
+        <div class="row" id="clips"></div>
+        <div class="row" id="nurseRow">
+          <label for="nname">Head Nurse name</label><input type="text" id="nname" maxlength="18" value="Gertrude">
+          <label for="wig">Wiggle</label><input type="range" id="wig" min="0" max="2.5" step="0.05" value="1.2">
+          <label for="jig">Jiggle</label><input type="range" id="jig" min="0" max="2.5" step="0.05" value="1.2">
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script type="module" src="src/gallery.js"></script>
+</body>
+</html>

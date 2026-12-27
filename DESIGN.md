@@ -9,11 +9,35 @@ punch your timesheet and get out before 6 AM.
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | **3D models of every entity**, reviewed and improved in a model gallery | 🚧 in progress |
-| 2 | Hospital map and first-person movement (run, crouch, look back) | — |
+| 1 | **3D models of every entity**, reviewed and improved in a model gallery (`gallery.html`) | ✅ first pass |
+| 2 | Hospital map and first-person movement (run, crouch, look back) (`index.html`) | 🚧 test build |
 | 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | — |
 | 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | — |
 | 5 | Intensity system, sounds, voice-note system, settings, polish, mobile controls | — |
+
+## The map (Phase 2)
+One hospital floor, 44 × 27 m, built in code from `src/game/layout.js`:
+
+```
+ ┌──────────┬───────┬──┬────────┬──────┐
+ │  WARD A  │  ICU  │SU│ STAFF  │ HEAD │   north rooms
+ │ 4 beds   │ Frank │PP│ LOUNGE │NURSE │   (orange = narrow "hip trap" doors:
+ │          ║(narr.)│LY║(narrow)│OFFICE│    Ward A↔ICU, Supply, Supply↔Lounge, Linen)
+ ├────╫─────┴───╫───┴╫─┴───╫────┴──╫───┤
+ │            MAIN CORRIDOR             EXIT (keycard)
+ ├───  ───┬───┬─  STATION  ─┬───┬─── ───┤
+ │RECEPT- │ W │ NURSES'│PHAR│ E │ELEVATOR│
+ │  ION   │ E │STATION │MACY│ A │ LOBBY  │
+ │        │ S ├────────┴────┤ S ├────────┤
+ │        │ T ║ LINEN│STORAGE║ T │EQUIPMNT│
+ ├───╫────┴   ┴──────┴──╫───┴   ┴───╫────┤
+ │            SOUTH CORRIDOR            │
+ └──────────────────────────────────────┘
+```
+- It's a **loop** (main corridor → west hall → south corridor → east hall), so you can always run circles around her.
+- Swing doors push open automatically as you (or she) walk into them; the staff exit stays locked until you have the keycard.
+- Lighting is a pool of 6–8 real lights that follow you between fluorescent fixtures; some fixtures are dead or flicker. Wards are in night mode (dim).
+- Rooms are batched per room and far rooms are hidden, which keeps it phone-friendly.
 
 ## Core loop (one run ≈ 8–12 min)
 1. The whiteboard lists 5 patients and what each one needs.
