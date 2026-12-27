@@ -11,8 +11,8 @@ punch your timesheet and get out before 6 AM.
 |---|---|---|
 | 1 | **3D models of every entity**, reviewed and improved in a model gallery (`gallery.html`) | ✅ first pass |
 | 2 | Hospital map and first-person movement (run, crouch, look back) (`index.html`) | ✅ test build |
-| 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | 🚧 test build |
-| 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | — |
+| 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | ✅ test build + difficulty |
+| 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | 🚧 test build |
 | 5 | Intensity system, sounds, voice-note system, settings, polish, mobile controls | — |
 
 ## The map (Phase 2)
@@ -207,9 +207,32 @@ the *panic* bot just runs.
 | IV Lady | Hang the IV bag without tangling the line | low |
 | Flatline Frank | Defibrillator timing QTE, CLEAR! | huge |
 
+## How a shift works (Phase 4)
+1. **Rounds:** 5 patient tasks. Four need an item you find first (spawn spots are random every shift):
+   | Patient | Needs | Minigame | Noise |
+   |---|---|---|---|
+   | Kid (Bed 1) | nothing | time your **SHH!** 4×; every miss = a scream (16 m). Until calmed, the kid screams every ~40–60 s anyway | very high |
+   | Grandpa (Bed 2) | 💊 pills | pick pills in prescription order; wrong pill = *PTOO!* (4.5 m) | low |
+   | Bob (Bed 3) | 🥣 bedpan | keep it balanced ◀ ▶ for 4 s; spill = *SPLASH* (7 m) | medium |
+   | IV Lady (Bed 4) | 💧 IV bag | connect the line 1 → 4 before the timer; mistakes make her yelp | low |
+   | Frank (ICU) | ⚡ defibrillator | **CLEAR!** timing 3×; every shock is 15 m loud | huge |
+   The world keeps running while you do a task. She can walk in on you.
+2. **Clock out** at the timesheet (east end of the main corridor) once all 5 are done.
+3. **Leave** through the staff exit with the 🪪 keycard (or her 🗝️ master key).
+4. All before **6 AM** (shift = 16 / 12 / 10 real minutes by difficulty), or you're fired.
+
+**Ragebait in this phase:** patients ring the call bell right after you hide (30%), wet-floor signs make you slip if you run
+past them, she slaps the syringe out of your hand if you try it from the front, and she wakes up enraged.
+
 ## Items
-Anesthesia syringe, donut (throw to distract), mop (wet patch, she slips), coffee (5 s speed),
-keycard (random spawn), master key (from her pocket while asleep).
+| Item | Key | What it does |
+|---|---|---|
+| 💉 Anesthesia syringe | 1 | From **behind**, or while she's stuck, slipped or eating: she sleeps 30 s, then wakes **ENRAGED** for 20 s (faster, sharper eyes). From the front: *SLAP*, it lands 2–4 m away and she's on to you. 1 per shift + 1 in the locked drug fridge |
+| 🍩 Donut ×2 | 2 | Throw ~6 m. The landing makes a 9 m sound; she goes to it and eats for 6 s (even mid-chase, 70%) |
+| ☕ Coffee ×2 | 3 | 6 s of turbo: sprint ×1.3 and no stamina drain |
+| 🧹 Mop ×2 | 4 | 3 puddles each (60 s). She slips and sits on the floor for 2.8 s: injection window |
+| 🪪 Keycard | – | Opens the staff exit |
+| 🗝️ Master key | – | Steal it from her while she's asleep: opens the exit and the drug fridge (spare syringe) |
 
 ## Ragebait list
 Call bells ringing while you hide; keycard sometimes in her office; wet-floor slips; fake leave;

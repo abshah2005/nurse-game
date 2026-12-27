@@ -84,7 +84,8 @@ export function createPlayer(camera, colliders, spawn, settings) {
     const mv = input.move;
     const wantsRun = input.run && mv.y > 0.2 && !p.crouch && !p.exhausted && p.stamina > 0;
     p.running = wantsRun && p.speed > 1.5;
-    let target = p.crouch ? TUNING.crouch : wantsRun ? TUNING.run : TUNING.walk;
+    p.boost = Math.max(0, (p.boost || 0) - dt);
+    let target = p.crouch ? TUNING.crouch : wantsRun ? TUNING.run * (p.boost > 0 ? 1.3 : 1) : TUNING.walk * (p.boost > 0 ? 1.2 : 1);
     if (p.stumble > 0) target *= 0.3;
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
     // forward = (-sin, -cos), right = (cos, -sin)
@@ -99,7 +100,8 @@ export function createPlayer(camera, colliders, spawn, settings) {
     if (hit && p.running && p.lookBack > 0.5 && p.stumble <= 0 && (Math.abs(hit.nx * p.vx + hit.nz * p.vz) > 1.5)) { p.stumble = 0.55; p.shake = 0.5; p.onStumble?.(); }
     p.stumble = Math.max(0, p.stumble - dt);
     // stamina
-    if (p.running) { p.stamina -= dt / TUNING.staminaTime; p.regenWait = TUNING.regenDelay; if (p.stamina <= 0) { p.stamina = 0; p.exhausted = true; } }
+    if (p.boost > 0) { p.stamina = 1; p.exhausted = false; }
+    else if (p.running) { p.stamina -= dt / TUNING.staminaTime; p.regenWait = TUNING.regenDelay; if (p.stamina <= 0) { p.stamina = 0; p.exhausted = true; } }
     else if ((p.regenWait -= dt) <= 0) { p.stamina = Math.min(1, p.stamina + dt / TUNING.staminaRegen); if (p.stamina > 0.35) p.exhausted = false; }
     // look back
     const lbT = input.lookBack ? 1 : 0;

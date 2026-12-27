@@ -94,6 +94,47 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 #writeup.fired .stamp{font-size:30px}
 .paper .btn{background:#1d2a48;color:#fff;border-color:#1d2a48;font-family:Inter}
 #bBreath{right:118px;bottom:40px;font-size:26px;display:none}
+/* Phase 4 HUD */
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);max-width:min(560px,90vw);text-align:center;background:#0b1f24e0;border:1px solid var(--line);padding:8px 14px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .3s}
+#objectives{position:absolute;right:12px;top:62px;width:230px;background:#0b1f24c8;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px}
+#clock{font:400 20px 'Archivo Black',Inter;letter-spacing:.03em}
+#clock.late{color:var(--accent)}
+#tasklist{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+#tasklist li{color:#cfe}
+#tasklist li.done{color:#6f9;text-decoration:line-through;opacity:.7}
+#tasklist li.next{color:#ffd04d;font-weight:700}
+#inv{position:fixed;left:12px;bottom:12px;display:flex;gap:6px;z-index:8}
+.touch #inv{left:50%;transform:translateX(-50%);bottom:auto;top:58px}
+.slot{position:relative;width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#0b1f24d8;font-size:26px;display:grid;place-items:center;cursor:default}
+.slot.use{cursor:pointer;border-color:#ffd04d88}
+.slot b{position:absolute;right:3px;bottom:1px;font:700 12px Inter;color:#fff}
+.slot kbd{position:absolute;left:3px;top:2px;font:700 10px Inter;color:#ffd04d}
+#rage{position:absolute;inset:0;box-shadow:inset 0 0 140px 50px #ff1a00;opacity:0;pointer-events:none}
+#zzz{position:absolute;left:14px;top:46px;font-weight:700;color:#9fd8ff}
+@media (max-width:760px){#objectives{width:178px;font-size:11px;top:56px}#clock{font-size:16px}}
+/* task panel */
+#task{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,94vw);background:#0b1f24f0;border:1px solid var(--line);border-radius:16px;padding:14px 16px;z-index:15;box-shadow:0 10px 40px #000a}
+#task[hidden]{display:none}
+#task h3{margin:0 0 4px;font:400 20px 'Archivo Black',Inter}
+#taskMsg{color:var(--mute);font-size:13px;min-height:2.6em;margin:0 0 10px}
+#taskClose{position:absolute;right:10px;top:8px;min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#143943;cursor:pointer}
+.mg-bar{position:relative;height:28px;border-radius:14px;background:#1a3d46;overflow:hidden;margin:10px 0}
+.mg-bar.miss{background:#6a1a12}
+.mg-zone{position:absolute;top:0;bottom:0;background:#3bbf5a99;border-left:2px solid #6f9;border-right:2px solid #6f9}
+.mg-mark{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
+.mg-big{min-height:56px;min-width:120px;padding:0 22px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:700 20px Inter;cursor:pointer;touch-action:manipulation}
+.mg-row{display:flex;gap:12px;justify-content:center}
+.mg-timing{text-align:center}
+.mg-pips{display:flex;gap:6px;justify-content:center}.mg-pips i{width:14px;height:14px;border-radius:50%;background:#1a3d46;border:2px solid #3a6a74}.mg-pips i.on{background:#6f9;border-color:#6f9}
+.mg-prog{height:8px;border-radius:9px;background:#1a3d46;overflow:hidden}.mg-prog i{display:block;height:100%;width:0;background:#6f9}
+.mg-rx{font-size:15px;margin-bottom:10px}.pill{font-size:24px;text-shadow:0 0 2px #000}
+.mg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mg-pillbtn{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#143943;cursor:pointer;font-size:22px;touch-action:manipulation}
+.mg-pillbtn.ok{background:#1f6a3a}.mg-pillbtn.bad{background:#6a1a12}
+.mg-box{position:relative;height:190px;border-radius:12px;background:#10282e;margin-top:8px}
+.mg-box svg{position:absolute;inset:0;width:100%;height:100%}.mg-box line{stroke:#9fd8ff;stroke-width:1.4}
+.mg-node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid #9fd8ff;background:#143943;font:700 18px Inter;cursor:pointer;touch-action:manipulation}
+.mg-node.ok{background:#1f6a3a;border-color:#6f9}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -101,6 +142,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="hideFx"></div>
+  <div id="rage"></div>
+  <div id="toast"></div>
+  <div id="zzz"></div>
+  <div id="objectives"><div id="clock">03:00 AM</div><ul id="tasklist"></ul></div>
   <div id="lbv"></div>
   <div id="eye"><svg viewBox="0 0 64 34"><path class="lid" d="M2 17 Q32 -8 62 17 Q32 42 2 17Z"/><circle class="iris" cx="32" cy="17" r="10"/></svg></div>
   <div id="hint"></div>
@@ -114,6 +159,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   <button id="pauseBtn" aria-label="Pause">❚❚</button>
   <div id="flash"><span>CAUGHT!</span></div>
 </div>
+<div id="inv"></div>
+<div id="task" hidden><button id="taskClose" aria-label="Stop the task">✕</button><h3 id="taskTitle"></h3><p id="taskMsg"></p><div id="taskBody"></div></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <div class="tbtn" id="bRun">RUN</div>
@@ -126,8 +173,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <div class="overlay" id="title">
   <div class="box">
     <h1>CODE <b>BROWN</b></h1>
-    <div class="tag">Night Shift · Phase 3 test build</div>
-    <p>The Head Nurse is on patrol and now she <b>sees and hears you</b>. Running is loud, crouching is quiet. If the eye at the top fills up, she's spotted you: <b>RUN</b>, look behind you, lure her through the orange <b>STAFF ONLY</b> doors (her hips get stuck), break line of sight and <b>hide</b> in a locker, under a bed, in a laundry cart, behind a curtain or in an empty bed. Hold your breath when she's close. Three write-ups and you're fired.</p>
+    <div class="tag">Night Shift · Phase 4 test build</div>
+    <p>Finish your <b>5 patient rounds</b> (some need an item first), <b>clock out</b> at the timesheet and escape through the <b>staff exit</b> with the keycard, all before <b>6 AM</b>. The Head Nurse sees and hears you: run, hide, hold your breath. Fight back with <b>💉 anesthesia</b> (from behind!), <b>🍩 donuts</b>, <b>🧹 mop puddles</b> and <b>☕ coffee</b>. Three write-ups and you're fired.</p>
     <div id="loadbar"><i></i></div>
     <div id="loadtxt">Loading…</div>
     <div class="settings" style="max-width:420px">
@@ -144,7 +191,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       <kbd>Shift</kbd><span>run (watch your stamina)</span>
       <kbd>C</kbd><span>crouch</span>
       <kbd>Q / Right mouse</kbd><span>hold to look behind while running</span>
-      <kbd>E</kbd><span>hide / get out</span>
+      <kbd>E</kbd><span>interact: pick up, do a task, hide / get out</span>
+      <kbd>1 2 3 4</kbd><span>use 💉 syringe · 🍩 throw donut · ☕ coffee · 🧹 mop puddle</span>
       <kbd>Space</kbd><span>hold your breath while hiding</span>
       <kbd>Esc</kbd><span>menu &amp; settings</span>
     </div>
@@ -153,7 +201,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       <kbd>Right thumb</kbd><span>drag to look</span>
       <kbd>RUN</kbd><span>hold to sprint</span>
       <kbd>👀</kbd><span>hold to look behind</span>
-      <kbd>✋</kbd><span>hide / get out (appears near a hiding spot)</span>
+      <kbd>✋</kbd><span>interact (appears when you can pick up, do a task or hide)</span>
+      <kbd>💉🍩☕🧹</kbd><span>tap an item at the top to use it</span>
       <kbd>🫁</kbd><span>hold your breath while hiding</span>
       <kbd>❚❚</kbd><span>menu &amp; settings</span>
     </div>
@@ -192,6 +241,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
     </dl>
     <div class="stamp" id="wStrike">Strike 1 of 3</div>
     <div><button class="btn" id="wBtn">Back to work</button></div>
+  </div>
+</div>
+<div class="overlay" id="win" hidden>
+  <div class="paper" style="transform:rotate(1deg)">
+    <h2>SHIFT COMPLETE</h2>
+    <div class="sub">Code Brown General Hospital · Timesheet</div>
+    <dl id="winStats"></dl>
+    <div class="stamp" style="border-color:#1f6a3a;color:#1f6a3a">YOU ESCAPED</div>
+    <p id="winBy" style="color:#555;font-size:13px"></p>
+    <div><button class="btn" id="winBtn">Work another shift</button></div>
   </div>
 </div>
 <script type="module" src="src/game/main.js"></script>

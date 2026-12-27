@@ -172,6 +172,31 @@ export const CLIPS = {
     return p;
   },
 
+  slipped: (t, o) => { // fell on her backside on a wet floor, flailing
+    const p = {};
+    const k = ease(clamp(t * 4, 0, 1)), f = Math.sin(t * 9);
+    p.pos = { hips: [0, -0.66 * k, -0.05 * k] };
+    p.hips = [-0.25 * k, 0, 0.05 * f];
+    p.spine = [-0.2 * k, 0, 0.04 * f];
+    p.chest = [-0.15 * k, 0.1 * f, 0];
+    p.neck = [0.1, 0.2 * Math.sin(t * 4), 0];
+    p.head = [0.15, 0.25 * Math.sin(t * 3), 0.1 * f];
+    leg(p, 'L', -1.45 * k, 0.15 + 0.2 * Math.max(0, f), 0.3, 0.12);
+    leg(p, 'R', -1.35 * k, 0.15 + 0.2 * Math.max(0, -f), 0.3, 0.12);
+    arm(p, 'L', -0.4 + 0.3 * f, 0.4 + 0.4 * f, 0.4, 0.3, 0.3);
+    arm(p, 'R', -0.4 - 0.3 * f, 0.4 - 0.4 * f, 0.4, -0.3, 0.3);
+    p.jaw = [0.3 + 0.1 * Math.sin(t * 7), 0, 0];
+    return p;
+  },
+  eat: (t, o) => { // distracted by a donut: munch munch
+    const p = CLIPS.idle(t, o);
+    const c = Math.max(0, Math.sin(t * 9));
+    arm(p, 'R', 0.3, 1.05, 2.15 + 0.1 * c, -0.5);
+    p.hand_R = [0, 0, 0];
+    p.head = [0.12 + 0.04 * c, 0.05, 0];
+    p.jaw = [0.05 + 0.18 * c, 0, 0];
+    return p;
+  },
   // --- patient poses ---
   sitBed: (t, o) => {
     const p = {};

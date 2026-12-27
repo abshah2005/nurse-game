@@ -1,11 +1,13 @@
-// CODE BROWN — Phase 3 test build: hospital, movement, Head Nurse AI, hiding.
+// CODE BROWN — Phase 4 test build: tasks, items, anesthesia, escape.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLevel, updateDoors, createLightPool, roomAt, cullChunks } from './level.js';
 import { createInput } from './input.js';
 import { createPlayer } from './player.js';
 import { createNurse, AI } from './nurse.js';
-import { SPAWN, NURSE_START, BEDS } from './layout.js';
+import { SPAWN, NURSE_START, BEDS, PUNCH_CLOCK, DRUG_FRIDGE, WET_SIGNS } from './layout.js';
+import { createItems, ITEMS, USE_KEYS } from './items.js';
+import { createTasks } from './tasks.js';
 import { buildSpots, spotInReach, NOISE } from './hiding.js';
 import { DIFFICULTY, applyDifficulty } from './difficulty.js';
 import { instanceChar, applyNameTag, blobShadow } from '../render/characters.js';
@@ -56,7 +58,7 @@ const ui = {
   touchZone: $('touch'), btnRun: $('bRun'), btnLook: $('bLook'), btnCrouch: $('bCrouch'), btnAct: $('bAct'), btnBreath: $('bBreath'),
   showStick(x, y, dx, dy) { const s = $('stick'); s.style.display = 'block'; s.style.left = x + 'px'; s.style.top = y + 'px'; s.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; },
   hideStick() { $('stick').style.display = 'none'; },
-  onUnlock() { if (playing) pause(); },
+  onUnlock() { if (playing && !tasks.active && state === 'play') pause(); },
 };
 const input = createInput(canvas, ui);
 const player = createPlayer(camera, level.colliders, SPAWN, settings);
@@ -70,6 +72,135 @@ let stepPhase = 0;
 player.onStumble = () => noise(player.x, player.z, 9, 'stumble');
 player.onGasp = () => { noise(player.x, player.z, 6.5, 'gasp'); if (nurse && player.hide) nurse.heardBreath = player.hide; showHint('*GASP*'); };
 level.onDoorOpen = (d, who) => { if (who === player && player.running) noise(d.x, d.z, 7, 'door'); };
+
+// ---------------------------------------------------------------- Phase 4: items, tasks, shift
+const items = createItems(scene, level);
+world.items = items;
+const SHIFT_LEN = { easy: 16 * 60, normal: 12 * 60, hard: 10 * 60 };
+const run = { time: 0, punched: false, fridge: false, stats: { spotted: 0, injections: 0, donuts: 0, puddles: 0, slips: 0 } };
+const tasks = createTasks({
+  noise, toast,
+  onAllDone: () => { toast('✅ Rounds done! Clock out at the timesheet (east end of the main corridor).', 4); },
+});
+tasks.diff = 1;
+world.onSpotted = () => { run.stats.spotted++; $('eye').classList.add('pop'); setTimeout(() => $('eye').classList.remove('pop'), 600); };
+world.onSlip = () => { run.stats.slips++; toast('💥 She SLIPPED! Inject her now!', 2.5); };
+world.onEat = () => toast('🍩 She\u2019s eating the donut…', 2.5);
+world.onWake = () => toast('😡 She\u2019s awake. And ANGRY.', 3);
+function newRun() {
+  strikes = 0;
+  run.time = 0; run.punched = false; run.fridge = false;
+  for (const k in run.stats) run.stats[k] = 0;
+  items.spawnAll();
+  tasks.reset();
+  if (nurse) { nurse.hasKey = true; nurse.reset(NURSE_START.x, NURSE_START.z); }
+  const exit = level.doors.find((d) => d.exit); exit.locked = true; exit.target = 0; exit.angle = 0;
+  player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw); player.stamina = 1; player.breath = 1; player.boost = 0; player.hide = null; player.forceLook = null;
+}
+let toastT = 0;
+function toast(msg, secs = 2.2) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; toastT = secs; }
+function shiftClock() {
+  const len = SHIFT_LEN[settings.difficulty] || SHIFT_LEN.normal;
+  const m = Math.min(180, (run.time / len) * 180);
+  return `0${3 + Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+}
+function useItem(id) {
+  if (state !== 'play' || player.hide || tasks.active || !items.has(id)) return;
+  if (id === 'syringe') {
+    const r = nurse?.inject(player) ?? 'far';
+    if (r === 'far') { showHint('Get right behind her!'); return; }
+    items.spend('syringe');
+    if (r === 'asleep') { run.stats.injections++; toast(`💉 Night night, ${settings.name}! (30 s)`, 3); noise(nurse.x, nurse.z, 5, 'thud'); }
+    else {
+      // she slaps it out of your hand
+      let x = player.x, z = player.z;
+      for (let k = 0; k < 20; k++) { const a = Math.random() * Math.PI * 2, d = 2 + Math.random() * 2.5; const tx = player.x + Math.cos(a) * d, tz = player.z + Math.sin(a) * d; if (!level.colliders.some((c) => tx > c.x0 - 0.3 && tx < c.x1 + 0.3 && tz > c.z0 - 0.3 && tz < c.z1 + 0.3)) { x = tx; z = tz; break; } }
+      items.addPickup('syringe', x, z, 0, Math.random() * 6);
+      player.shake = 0.5;
+      toast('👋 *SLAP!* She knocked the syringe out of your hand!', 3);
+    }
+  } else if (id === 'donut') {
+    items.spend('donut'); run.stats.donuts++;
+    items.throwDonut(player, (d) => noise(d.x, d.z, 9, 'donut'));
+  } else if (id === 'coffee') {
+    items.spend('coffee'); player.boost = 6; toast('☕ TURBO NURSE (6 s)', 2);
+  } else if (id === 'mop') {
+    if (items.mopUses <= 0) return;
+    items.mopUses--; if (items.mopUses <= 0) items.inv.mop = 0;
+    run.stats.puddles++;
+    items.placePuddle(player.x - Math.sin(player.yaw) * 0.9, player.z - Math.cos(player.yaw) * 0.9);
+    noise(player.x, player.z, 2.5, 'splash');
+    toast(`🧹 Puddle placed (${items.mopUses} left)`, 1.6);
+  }
+}
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (tasks.active) { if (e.code === 'KeyE' || e.code === 'Escape') { tasks.close(); input.requestLock(); return; } if (tasks.key(e.code, true)) e.preventDefault(); return; }
+  if (USE_KEYS[e.code]) useItem(USE_KEYS[e.code]);
+});
+addEventListener('keyup', (e) => { if (tasks.active) tasks.key(e.code, false); });
+$('inv').addEventListener('click', (e) => { const b = e.target.closest('[data-item]'); if (b) useItem(b.dataset.item); });
+$('taskClose').addEventListener('click', () => input.requestLock());
+tasks.onDone = () => input.requestLock();
+let slipCool = 0;
+
+// what can the player interact with right now?
+function interaction() {
+  if (player.hide || tasks.active || state !== 'play') return null;
+  const d = (x, z) => Math.hypot(x - player.x, z - player.z);
+  if (nurse && nurse.state === 'asleep' && nurse.hasKey && d(nurse.x, nurse.z) < 1.9) return { label: 'Steal her master key 🗝️', act: () => { nurse.hasKey = false; items.give('masterKey'); toast('🗝️ Got her master key! (opens the exit and the drug fridge)', 3); } };
+  const t = tasks.inReach(player);
+  if (t) {
+    if (t.need && !items.has(t.need)) return { label: `${t.short}: needs ${ITEMS[t.need].icon} ${ITEMS[t.need].name.toLowerCase()}`, act: null };
+    return { label: t.title, act: () => { if (t.need) items.spend(t.need); tasks.diff = settings.difficulty === 'easy' ? 0.85 : settings.difficulty === 'hard' ? 1.2 : 1; tasks.open(t); if (document.pointerLockElement) document.exitPointerLock(); } };
+  }
+  const pk = items.inReach(player);
+  if (pk) return { label: `Pick up ${ITEMS[pk.id].icon} ${ITEMS[pk.id].name}`, act: () => { items.take(pk); toast(`${ITEMS[pk.id].icon} ${ITEMS[pk.id].name}: ${ITEMS[pk.id].hint}`, 3.2); } };
+  if (d(DRUG_FRIDGE.x, DRUG_FRIDGE.z) < 1.5) {
+    if (run.fridge) return { label: 'Drug fridge (empty)', act: null };
+    if (!items.has('masterKey')) return { label: '🔒 Drug fridge: locked (her master key opens it)', act: null };
+    return { label: 'Unlock the drug fridge 🗝️', act: () => { run.fridge = true; items.give('syringe'); toast('💉 Found a spare anesthesia syringe!', 2.5); } };
+  }
+  const exitD = level.doors.find((q) => q.exit);
+  if (run.punched && d(exitD.x, exitD.z) < 1.9) {
+    if (!items.has('keycard') && !items.has('masterKey')) return { label: '🔒 Staff exit: you need the keycard (or her master key)', act: null };
+    return { label: '🚪 LEAVE', act: () => win() };
+  }
+  if (d(PUNCH_CLOCK.x, PUNCH_CLOCK.z) < 1.5) {
+    if (run.punched) return { label: '✔ Timesheet punched. Now get OUT.', act: null };
+    if (tasks.doneCount() < tasks.list.length) return { label: `Timesheet: finish your rounds first (${tasks.doneCount()}/${tasks.list.length})`, act: null };
+    return { label: 'Clock out ⏱️', act: () => { run.punched = true; toast('⏱️ *KA-CHUNK* Clocked out! Now leave by the staff exit.', 3); noise(PUNCH_CLOCK.x, PUNCH_CLOCK.z, 8, 'clock'); } };
+  }
+  const exit = level.doors.find((q) => q.exit);
+  if (d(exit.x, exit.z) < 1.9) {
+    if (!run.punched) return { label: '🔒 Staff exit: clock out first', act: null };
+    if (!items.has('keycard') && !items.has('masterKey')) return { label: '🔒 Staff exit: you need the keycard (or her master key)', act: null };
+    return { label: '🚪 LEAVE', act: () => win() };
+  }
+  const s = spotInReach(spots, player);
+  if (s) return { label: s.label, act: () => { player.enterHide(s); noise(s.x, s.z, NOISE[s.type], 'hide'); nurse?.playerHid(player, s); callBell(); } };
+  return null;
+}
+function callBell() {
+  if (Math.random() > 0.3) return;
+  const open = tasks.list.filter((t) => !t.done);
+  const t = open[Math.floor(Math.random() * open.length)];
+  if (!t) return;
+  setTimeout(() => { if (player.hide) { noise(t.bed.x, t.bed.z, 11, 'bell'); toast(`🔔 ${t.bed.label} is ringing the call bell. Of course.`, 2.5); } }, 1200 + Math.random() * 2500);
+}
+function win() {
+  state = 'won';
+  const exit = level.doors.find((q) => q.exit); exit.locked = false; exit.target = -1.45;
+  if (document.pointerLockElement) document.exitPointerLock();
+  const s = run.stats;
+  $('winStats').innerHTML = [
+    ['Clocked out at', shiftClock() + ' AM'], ['Write-ups', `${strikes} / 3`], ['Times she spotted you', s.spotted],
+    ['Injections', s.injections], ['Donuts thrown', s.donuts], ['Times she slipped', s.slips],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('winBy').textContent = `Head Nurse ${settings.name} is NOT amused.`;
+  setTimeout(() => { $('win').hidden = false; }, 900);
+}
+$('winBtn').addEventListener('click', () => { $('win').hidden = true; newRun(); state = 'play'; start(); });
 
 // ---------------------------------------------------------------- characters
 const actors = []; // {model, anim, x, z}
@@ -119,11 +250,18 @@ async function loadCharacters() {
 // ---------------------------------------------------------------- HUD
 let roomName = '', roomTimer = 0;
 function showRoom(name) { $('room').textContent = name; $('room').style.opacity = 1; roomTimer = 2.2; }
+function timeUp() {
+  if (state !== 'play') return;
+  strikes = 2;
+  caught('Didn\u2019t finish the shift before 6 AM');
+  $('wReason').textContent = 'Didn\u2019t finish the shift before 6 AM ⏰';
+}
 const REASONS_RUN = ['Running in the corridors', 'No running in MY hallways', 'Almost made it 🤡', 'Loitering near the exit', 'Being in the wrong ward at the wrong time'];
 let strikes = 0, caughtT = 0, rings = [];
 function caught(reason, spot) {
   if (state !== 'play') return;
   state = 'caught'; caughtT = 0;
+  tasks.close();
   if (player.hide) { player.exitHide(); input.crouch = false; }
   const hx = nurse.x - player.x, hz = nurse.z - player.z;
   player.forceLook = { yaw: Math.atan2(-hx, -hz), pitch: -0.08 };
@@ -143,7 +281,7 @@ function caught(reason, spot) {
 }
 function afterWriteup() {
   $('writeup').hidden = true;
-  if (strikes >= 3) strikes = 0;
+  if (strikes >= 3) newRun();
   player.forceLook = null;
   player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
   player.stamina = 1; player.breath = 1;
@@ -217,12 +355,23 @@ function loop() {
   fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
   input.update();
   if (playing && state === 'play') {
-    // interact: hide / get out
+    // interact
+    const it = interaction();
     if (input.action) {
       if (player.hide) { const s = player.hide; player.exitHide(); input.crouch = false; noise(player.x, player.z, NOISE[s.type], 'hide'); }
-      else { const s = spotInReach(spots, player); if (s) { player.enterHide(s); noise(s.x, s.z, NOISE[s.type], 'hide'); nurse?.playerHid(player, s); } }
+      else if (it?.act) it.act();
     }
-    player.update(dt, input);
+    run.time += dt;
+    if (run.time >= (SHIFT_LEN[settings.difficulty] || SHIFT_LEN.normal)) timeUp();
+    if (tasks.active) player.update(dt, { consumeLook: () => input.consumeLook() && { x: 0, y: 0 }, move: { x: 0, y: 0 }, lookBack: false, crouch: player.crouch });
+    else player.update(dt, input);
+    tasks.update(dt);
+    items.update(dt, t);
+    // wet floors: running over one = slip
+    slipCool -= dt;
+    if (player.running && slipCool <= 0 && (items.puddleAt(player.x, player.z) || WET_SIGNS.some(([x, z]) => Math.hypot(x - player.x, z - player.z) < 0.9))) {
+      slipCool = 3; player.stumble = 0.8; player.shake = 0.7; noise(player.x, player.z, 8, 'slip'); toast('WHOA— wet floor!', 1.5);
+    }
     // footsteps make noise
     if (!player.hide && player.speed > 0.4) {
       stepPhase += player.speed * dt;
@@ -262,20 +411,25 @@ function loop() {
   $('stam').classList.toggle('tired', player.exhausted);
   $('lbv').style.opacity = player.lookBack * 0.8;
   // prompts
-  const exit = level.doors.find((d) => d.exit);
-  const reach = !player.hide && state === 'play' ? spotInReach(spots, player) : null;
-  let prompt = '';
-  if (player.hide) prompt = '';
-  else if (reach) prompt = (isTouch ? '✋ ' : 'E · ') + reach.label;
-  else if (Math.hypot(player.x - exit.x, player.z - exit.z) < 1.6) prompt = '🔒 Staff exit: you need the keycard (Phase 4)';
-  else {
-    const crouchSpot = spots.find((s) => s.crouchOnly && Math.hypot(s.x - player.x, s.z - player.z) < 1.4 && !player.crouch);
-    if (crouchSpot) prompt = (isTouch ? 'CROUCH' : 'C') + ' to hide under the bed';
-  }
+  const inter = playing && state === 'play' ? interaction() : null;
+  const prompt = inter ? (inter.act ? (isTouch ? '✋ ' : 'E · ') : '') + inter.label : '';
   $('prompt').textContent = prompt;
   $('prompt').style.opacity = prompt ? 1 : 0;
-  $('bAct').style.display = isTouch && (reach || player.hide) ? 'grid' : 'none';
+  $('bAct').style.display = isTouch && ((inter && inter.act) || player.hide) ? 'grid' : 'none';
   $('bAct').textContent = player.hide ? 'OUT' : '✋';
+  // shift HUD: clock, tasks, inventory
+  if (playing || state !== 'play') {
+    $('clock').textContent = shiftClock() + ' AM';
+    $('clock').classList.toggle('late', run.time > (SHIFT_LEN[settings.difficulty] || 720) * 0.8);
+    $('tasklist').innerHTML = tasks.list.map((q) => `<li class="${q.done ? 'done' : ''}">${q.done ? '✔' : '○'} ${q.short}</li>`).join('') +
+      (tasks.doneCount() === tasks.list.length ? `<li class="${run.punched ? 'done' : 'next'}">${run.punched ? '✔' : '→'} Clock out (timesheet)</li><li class="next">→ Leave by the staff exit ${items.has('keycard') || items.has('masterKey') ? '🪪✔' : '(need 🪪 keycard)'}</li>` : '');
+    const inv = Object.entries(items.inv).filter(([, n]) => n > 0);
+    const html = inv.map(([id, n]) => { const d = ITEMS[id]; const c = id === 'mop' ? items.mopUses : n; return `<button class="slot${d.use ? ' use' : ''}" data-item="${id}" title="${d.name}">${d.icon}${c > 1 ? `<b>${c}</b>` : ''}${d.key && !isTouch ? `<kbd>${d.key}</kbd>` : ''}</button>`; }).join('');
+    if ($('inv').dataset.h !== html) { $('inv').innerHTML = html; $('inv').dataset.h = html; }
+  }
+  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
+  $('rage').style.opacity = nurse && nurse.enraged > 0 ? 0.5 + 0.3 * Math.sin(t * 6) : 0;
+  $('zzz').textContent = nurse && nurse.state === 'asleep' ? `💤 ${Math.ceil(nurse.timer)}s` : '';
   // hiding overlay + breath
   const hfx = $('hideFx');
   hfx.className = player.hide ? 'on ' + player.hide.type : '';
@@ -287,7 +441,7 @@ function loop() {
   $('hideTip').textContent = close && !player.holding ? '⚠ SHE\u2019S CLOSE: HOLD YOUR BREATH!' : isTouch ? 'Hold 🫁 to hold your breath · OUT to get out' : 'Hold SPACE to hold your breath · E to get out';
   $('hideTip').style.color = close && !player.holding ? '#ffb347' : '#cfe';
   $('bBreath').style.display = isTouch && player.hide ? 'grid' : 'none';
-  ['bRun', 'bLook', 'bCrouch'].forEach((id) => ($(id).style.visibility = player.hide ? 'hidden' : 'visible'));
+  ['bRun', 'bLook', 'bCrouch'].forEach((id) => ($(id).style.visibility = player.hide || tasks.active ? 'hidden' : 'visible'));
   // her awareness
   if (nurse) {
     const chasing = ['alert', 'chase'].includes(nurse.state) || nurse.state === 'checkGo' && nurse.knownSpot;
@@ -307,9 +461,10 @@ window.claude?.hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.ya
 loop();
 loadCharacters().then(() => {
   setMode(settings.mode);
+  newRun();
   $('loadbar').firstElementChild.style.width = '100%';
   $('loadtxt').textContent = 'Ready.';
   $('startBtn').disabled = false;
   $('startBtn').textContent = isTouch ? '▶ Start' : '▶ Click to start';
 }).catch((e) => { $('loadtxt').textContent = 'Could not load the characters: ' + e.message; });
-window.__game = { player, level, camera, scene, renderer, setMode, start, pause, nurse: () => nurse, settings, spots, world, noise, input, ready: () => !!nurse, state: () => state, strikes: () => strikes };
+window.__game = { player, level, camera, scene, renderer, setMode, start, pause, nurse: () => nurse, settings, spots, world, noise, input, items, tasks, run, useItem, interaction, newRun, ready: () => !!nurse, state: () => state, strikes: () => strikes };

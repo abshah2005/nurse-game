@@ -14,19 +14,21 @@ export const AI = {
   catchDist: 0.9, loseTime: 3.2, eye: 1.5,
   // difficulty knobs (set by difficulty.js)
   spotMul: 1, hearMul: 1, findMul: 1, checks: 3, fakeLeave: 0.45, stuckMul: 1, breathBonus: 0.3, searchRadius: 7, intuition: 0.12, alertTime: 0.85,
+  sleepTime: 30, enrageTime: 20,
 };
 const DARK = new Set(['wardA', 'icu']);
 const LABELS = {
   patrol: 'patrolling', idle: 'patrolling', investigate: 'heard something…', look: 'heard something…', alert: 'SPOTTED YOU!', chase: 'CHASING YOU',
   toLast: 'looking for you', search: 'SEARCHING', checkGo: 'SEARCHING', checking: 'checking a hiding spot…', fakeLeave: 'leaving…?', waitAway: 'leaving…?',
   catch: 'GOT YOU', frozen: 'frozen', stuck: 'STUCK IN THE DOOR',
+  asleep: 'ASLEEP 💤', waking: 'waking up…', slipped: 'SLIPPED!', eating: 'eating a donut 🍩',
 };
 
 export function createNurse(model, anim, level, opts) {
   const n = {
     x: opts.start.x, z: opts.start.z, yaw: Math.PI, speed: 0, state: 'patrol', mode: 'normal',
     path: null, pi: 0, timer: 0, susp: 0, last: null, lost: 0, checks: [], knownSpot: null, heardBreath: null,
-    stuck: 0, stuckCool: 0, repath: 0, wdFails: 0, running: false, head: 0, poi: -1, returned: false, sees: false,
+    stuck: 0, stuckCool: 0, repath: 0, wdFails: 0, enraged: 0, slipCool: 0, hasKey: true, running: false, head: 0, poi: -1, returned: false, sees: false,
   };
   const spots = opts.spots;
   const world = opts.world;
@@ -56,6 +58,11 @@ export function createNurse(model, anim, level, opts) {
     n.x += Math.sin(n.yaw) * n.speed * dt;
     n.z += Math.cos(n.yaw) * n.speed * dt;
     collideCircle(walls, n, 0.22);
+    // wet floor: down she goes
+    if (n.slipCool <= 0 && world.items?.puddleAt(n.x, n.z)) {
+      n.resume = n.state === 'chase' ? 'chase' : 'patrol';
+      setState('slipped', 2.8); n.speed = 0; n.slipCool = 6; world.onSlip?.(); return 'slip';
+    }
     // narrow door: her hips!
     if (navCellType(level.nav, n.x, n.z) === 2 && n.stuckCool <= 0) {
       n.stuck = (n.speed > 2.5 ? 2.4 : 1.7) * AI.stuckMul;
@@ -151,6 +158,30 @@ export function createNurse(model, anim, level, opts) {
     n.stuckCool = Math.max(0, n.stuckCool - dt);
     if (n.mode === 'frozen') { n.speed = 0; anim.play('idle'); place(); return; }
     if (n.state === 'catch') { face(p.x, p.z, dt, 8); anim.play('grab', 0.15); place(); return; }
+    n.slipCool = Math.max(0, n.slipCool - dt);
+    n.enraged = Math.max(0, n.enraged - dt);
+    if (n.state === 'asleep') {
+      n.timer -= dt; n.speed = 0; n.sees = false;
+      anim.play('sleep', 0.5);
+      if (n.timer <= 0) { setState('waking', 1.8); world.onWake?.(); }
+      place(); return;
+    }
+    if (n.state === 'waking') {
+      n.timer -= dt; n.speed = 0;
+      anim.play('shout', 0.4);
+      if (n.timer <= 0) { n.enraged = AI.enrageTime; n.searchAt = { x: p.x, z: p.z }; setState('toLast'); goTo(p.x + (Math.random() - 0.5) * 4, p.z + (Math.random() - 0.5) * 4); }
+      place(); return;
+    }
+    if (n.state === 'slipped' || n.state === 'eating') {
+      n.timer -= dt; n.speed = 0;
+      anim.play(n.state === 'slipped' ? 'slipped' : 'eat', 0.25);
+      n.sees = n.state === 'eating' && canSee(p);
+      if (n.timer <= 0) {
+        if (n.resume === 'chase' && n.last) { setState('chase'); n.repath = 0; }
+        else setState('patrol');
+      }
+      place(); return;
+    }
 
     // stuck in a narrow door: wiggle until free (she still sees and shouts)
     if (n.stuck > 0) {
@@ -172,7 +203,7 @@ export function createNurse(model, anim, level, opts) {
       const room = roomAt(p.x, p.z);
       const range = (p.crouch ? AI.rangeCrouch : AI.range) * (room && DARK.has(room.id) ? AI.darkMul : 1);
       const close = Math.max(0, 1 - d / range);
-      let rate = (0.35 + 1.7 * close * close) * AI.spotMul;
+      let rate = (0.35 + 1.7 * close * close) * AI.spotMul * (n.enraged > 0 ? 2 : 1);
       if (p.running) rate *= 1.6;
       if (p.crouch) rate *= 0.6;
       if (d < 2.6 || n.state === 'search' || n.state === 'checking') rate *= 3;
@@ -182,6 +213,17 @@ export function createNurse(model, anim, level, opts) {
     // breathing while hidden right next to her
     if (p.hide && !p.holding && d < 2.3 && p.hide.type !== 'curtain') n.heardBreath = p.hide;
 
+    for (const dn of world.items?.donuts || []) {
+      if (!dn.landed || dn.ignored) continue;
+      const dd = Math.hypot(dn.x - n.x, dn.z - n.z);
+      if (dd < 1.1 || (n.state === 'chase' && dd < 2.2)) {
+        if (n.state === 'chase' && Math.random() > 0.7 + (AI.donutLove ?? 0)) { dn.ignored = true; continue; }
+        n.resume = n.state === 'chase' ? 'chase' : 'patrol';
+        world.items.removeDonut(dn);
+        setState('eating', AI.eatTime ?? 6); world.onEat?.();
+        place(); return;
+      }
+    }
     const calm = ['patrol', 'idle', 'investigate', 'look', 'search', 'checkGo', 'checking', 'fakeLeave', 'waitAway', 'toLast'];
     if (calm.includes(n.state)) {
       if (n.susp >= 1 || n.mode === 'chase') { setState('alert', n.mode === 'chase' ? 0.5 : AI.alertTime); n.alertedAt = t; world.onSpotted?.(); }
@@ -193,7 +235,7 @@ export function createNurse(model, anim, level, opts) {
     switch (n.state) {
       case 'patrol': {
         if (!n.path) { const poi = pickPOI(); if (!goTo(poi[0], poi[1])) n.path = null; }
-        if (move(dt, AI.speed.patrol, 3.5)) setState('idle', 2 + Math.random() * 3);
+        if (move(dt, AI.speed.patrol * (n.enraged > 0 ? 1.6 : 1), 3.5) === true) setState('idle', n.enraged > 0 ? 0.6 : 2 + Math.random() * 3);
         walkSpeed = AI.speed.patrol;
         break;
       }
@@ -208,7 +250,7 @@ export function createNurse(model, anim, level, opts) {
       }
       case 'investigate': {
         if (!n.path && n.invAt) goTo(n.invAt.x, n.invAt.z);
-        if (move(dt, AI.speed.investigate, 4.5)) setState('look', 2.5);
+        if (move(dt, AI.speed.investigate, 4.5) === true) setState('look', 2.5);
         walkSpeed = AI.speed.investigate;
         break;
       }
@@ -227,14 +269,15 @@ export function createNurse(model, anim, level, opts) {
         if (p.hide && n.knownSpot === p.hide) { n.checkSpot = p.hide; setState('checkGo'); goTo(p.hide.check.x, p.hide.check.z); break; }
         n.repath -= dt;
         if (n.repath <= 0 || !n.path) { n.repath = 0.35; goTo(n.last.x, n.last.z); }
-        const arrived = move(dt, AI.speed.chase, 7);
+        const arrived = move(dt, AI.speed.chase + (n.enraged > 0 ? 0.6 : 0), 7) === true;
+        if (n.state !== 'chase') break;
         walkSpeed = AI.speed.chase;
         if (sees && !p.hide && d < AI.catchDist) { catchPlayer(p.running ? 'Running in the corridors' : 'Wandering around during your shift'); break; }
         if (!sees && (n.lost > AI.loseTime || arrived)) { if (arrived || n.lost > AI.loseTime + 2) { n.susp = 0.6; startSearch(n.last.x, n.last.z); } }
         break;
       }
       case 'toLast': {
-        if (move(dt, n.returned ? AI.speed.search : AI.speed.toLast, 5)) startSearch(n.x, n.z, n.returned ? 1 : AI.checks);
+        if (move(dt, n.returned ? AI.speed.search : AI.speed.toLast, 5) === true) startSearch(n.x, n.z, n.returned ? 1 : AI.checks);
         walkSpeed = AI.speed.search;
         break;
       }
@@ -245,7 +288,7 @@ export function createNurse(model, anim, level, opts) {
       }
       case 'checkGo': {
         const s = n.checkSpot;
-        if (move(dt, n.knownSpot === s ? AI.speed.chase * 0.8 : AI.speed.search, 5)) setState('checking', n.knownSpot === s ? 0.5 : 1.3);
+        if (move(dt, n.knownSpot === s ? AI.speed.chase * 0.8 : AI.speed.search, 5) === true) setState('checking', n.knownSpot === s ? 0.5 : 1.3);
         walkSpeed = AI.speed.search;
         break;
       }
@@ -267,7 +310,7 @@ export function createNurse(model, anim, level, opts) {
         break;
       }
       case 'fakeLeave': {
-        if (move(dt, AI.speed.leave, 4)) setState('waitAway', 3.5 + Math.random() * 1.5);
+        if (move(dt, AI.speed.leave, 4) === true) setState('waitAway', 3.5 + Math.random() * 1.5);
         walkSpeed = AI.speed.leave;
         break;
       }
@@ -291,13 +334,24 @@ export function createNurse(model, anim, level, opts) {
   };
   function place() { model.position.set(n.x, 0, n.z); model.rotation.y = n.yaw; }
 
-  n.label = () => (n.stuck > 0 ? LABELS.stuck : LABELS[n.state] || n.state);
+  n.label = () => (n.stuck > 0 ? LABELS.stuck : (n.enraged > 0 && !['asleep', 'waking'].includes(n.state) ? '😡 ENRAGED · ' : '') + (LABELS[n.state] || n.state));
+  // anesthesia: works from behind, or while she's stuck / slipped / eating
+  n.inject = (p) => {
+    const dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz);
+    if (d > 1.8 || ['asleep', 'waking', 'catch'].includes(n.state)) return 'far';
+    const cos = (dx * Math.sin(n.yaw) + dz * Math.cos(n.yaw)) / (d || 1);
+    const vulnerable = cos < -0.17 || n.stuck > 0 || ['slipped', 'eating'].includes(n.state);
+    if (!vulnerable) { n.susp = 1; n.last = { x: p.x, z: p.z }; setState('alert', 0.4); return 'slap'; }
+    n.stuck = 0; n.enraged = 0; n.susp = 0; n.knownSpot = null; n.heardBreath = null;
+    setState('asleep', AI.sleepTime);
+    return 'asleep';
+  };
   n.playerHid = (p, spot) => { // called when the player gets into a hiding spot
     const seen = canSee(p, true) || (n.state === 'chase' && !n.lost && Math.hypot(p.x - n.x, p.z - n.z) < 10) || (n.susp > 0.5 && Math.hypot(p.x - n.x, p.z - n.z) < 8);
     if (seen) n.knownSpot = spot;
   };
   n.setMode = (m) => { n.mode = m; if (m === 'chase') { setState('alert', 0.5); } else if (n.state === 'chase' || n.state === 'alert') setState('patrol'); };
-  n.reset = (x, z) => { n.x = x; n.z = z; n.speed = 0; n.stuck = 0; n.susp = 0; n.knownSpot = null; n.heardBreath = null; n.returned = false; n.checks = []; setState('patrol'); place(); };
+  n.reset = (x, z) => { n.x = x; n.z = z; n.speed = 0; n.stuck = 0; n.susp = 0; n.enraged = 0; n.slipCool = 0; n.knownSpot = null; n.heardBreath = null; n.returned = false; n.checks = []; setState('patrol'); place(); };
   n.setState = setState;
   n.canSee = canSee;
   place();

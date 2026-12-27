@@ -208,3 +208,15 @@ export function bedsideTable() {
   for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) g.add(at(sph(0.02, M.rubber(), 8), x, 0.02, z));
   return wrap(g, 0.9);
 }
+
+export function ivBag() {
+  const g = group('IV bag');
+  const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.12, 6, 16), mat('ivBag', { color: '#eaf6ff', roughness: 0.1, transparent: true, opacity: 0.55, clearcoat: 1 }));
+  bag.scale.z = 0.35; bag.rotation.z = Math.PI / 2; bag.position.y = 0.035;
+  const fluid = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.09, 6, 16), mat('ivFluid', { color: '#d6f0ff', roughness: 0.05, transparent: true, opacity: 0.6 }));
+  fluid.scale.z = 0.3; fluid.rotation.z = Math.PI / 2; fluid.position.y = 0.03;
+  const lbl = at(label('SALINE', 0.07, 0.04, { bg: '#ffffff', fg: '#1d5f9e', size: 0.5 }), 0, 0.058, 0, -Math.PI / 2);
+  const port = at(cyl(0.008, 0.008, 0.04, mat('ivPort', { color: '#ff9a2e' })), 0.13, 0.035, 0, 0, 0, Math.PI / 2);
+  g.add(bag, fluid, lbl, port);
+  return wrap(g, 0.3);
+}

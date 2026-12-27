@@ -95,19 +95,19 @@ export const PROPS = [
   ['wheelchair', 1.0, 7.6, E], ['laundryCart', 12.6, 8.2, W], ['wetFloorSign', 6.2, 6.0, 0.4, { solid: false }],
   ['extinguisher', 0.12, 8.6, E, { solid: false }], ['wallClock', 3.0, 9.89, S, { y: 2.35, solid: false }], ['plant', 13.4, 9.4, 0], ['trashBin', 0.5, 9.4, 0],
   // --- ICU ---
-  ['heartMonitor', 16.75, 0.7, 0], ['ivStand', 19.3, 1.0, 0], ['medCart', 21.5, 4.2, W], ['defibrillator', 21.5, 4.2, W, { y: 1.03, solid: false }],
+  ['heartMonitor', 16.75, 0.7, 0], ['ivStand', 19.3, 1.0, 0], ['medCart', 21.5, 4.2, W],
   ['privacyCurtain', 16.0, 3.4, 0, { solid: false }], ['nightWindow', 15.4, 0.11, 0, { y: 1.75, solid: false }], ['nightWindow', 20.6, 0.11, 0, { y: 1.75, solid: false }],
   ['callBell', 17.3, 0.11, 0, { solid: false }], ['wheelchair', 15.0, 8.5, 0.3], ['trashBin', 21.5, 9.4, 0],
   // --- Supply closet ---
   ['shelfUnit', 22.35, 1.5, E], ['shelfUnit', 22.35, 3.0, E], ['shelfUnit', 22.35, 4.5, E], ['shelfUnit', 25.65, 1.5, W], ['shelfUnit', 25.65, 3.0, W],
-  ['mop', 24.0, 6.0, 0.6], ['laundryCart', 24.0, 3.6, 0],
+ ['laundryCart', 24.0, 3.6, 0],
   // --- Staff lounge ---
   ['vendingMachine', 27.6, 0.52, 0], ['lockerBank', 33.6, 0.36, 0], ['couch', 35.45, 5.0, W], ['table', 30.8, 5.0, 0],
-  ['coffee', 30.5, 5.0, 0, { y: 0.76, solid: false }], ['donut', 31.1, 4.9, 0, { y: 0.76, solid: false }],
+  
   ['chair', 30.8, 6.6, S], ['plant', 26.6, 9.4, 0], ['nightWindow', 30.8, 0.11, 0, { y: 1.75, solid: false }], ['wallClock', 33.0, 9.89, S, { y: 2.35, solid: false }],
   // --- Head Nurse's office ---
   ['desk', 40, 3.2, 0], ['officeChair', 40, 2.2, 0], ['shelfUnit', 43.65, 2.5, W], ['shelfUnit', 43.65, 6.5, W], ['plant', 37.0, 0.7, 0], ['trashBin', 42.8, 9.3, 0],
-  ['nightWindow', 40, 0.11, 0, { y: 1.75, solid: false }], ['masterKey', 39.5, 3.25, 0, { y: 0.775, solid: false }], ['donut', 40.5, 3.0, 0, { y: 0.775, solid: false }],
+  ['nightWindow', 40, 0.11, 0, { y: 1.75, solid: false }], 
   ['drugFridge', 37.0, 9.5, S],
   // --- Main corridor ---
   ['wetFloorSign', 20.5, 11.9, 0.3, { solid: false }], ['wheelchair', 12.4, 12.45, E], ['extinguisher', 27.0, 10.12, 0, { solid: false }],
@@ -118,15 +118,14 @@ export const PROPS = [
   ['wallClock', 7.0, 23.89, S, { y: 2.35, solid: false }], ['trashBin', 12.0, 14.0, 0],
   // --- Nurses' station ---
   ['nurseStation', 22.0, 13.9, 0], ['officeChair', 22.0, 15.0, S], ['whiteboard', 22.0, 18.88, S, { solid: false }], ['medCart', 26.4, 17.6, W],
-  ['wheelchair', 18.2, 18.0, E], ['wallClock', 19.0, 18.89, S, { y: 2.35, solid: false }], ['syringe', 26.4, 17.6, 0, { y: 1.03, solid: false }],
+  ['wheelchair', 18.2, 18.0, E], ['wallClock', 19.0, 18.89, S, { y: 2.35, solid: false }],
   // --- Pharmacy ---
   ['drugFridge', 31.0, 18.6, S], ['shelfUnit', 32.65, 15.0, W], ['shelfUnit', 32.65, 16.4, W], ['medCart', 28.0, 17.2, E],
   // --- Linen room ---
   ['shelfUnit', 19.0, 23.65, S, { opts: { fill: 'linen' } }], ['shelfUnit', 20.4, 23.65, S, { opts: { fill: 'linen' } }], ['shelfUnit', 23.4, 23.65, S, { opts: { fill: 'linen' } }],
   ['laundryCart', 21.0, 21.3, 0], ['laundryCart', 23.6, 20.4, 0.4],
   // --- Storage ---
-  ['shelfUnit', 26.5, 19.35, 0], ['shelfUnit', 28.0, 19.35, 0], ['shelfUnit', 31.6, 19.35, 0], ['mop', 30.0, 21.6, 1.2], ['wetFloorSign', 27.0, 22.5, 0, { solid: false }], ['wheelchair', 31.8, 22.9, 0.3],
-  ['keycard', 26.0, 22.0, 0.7, { y: 0.0, solid: false }],
+  ['shelfUnit', 26.5, 19.35, 0], ['shelfUnit', 28.0, 19.35, 0], ['shelfUnit', 31.6, 19.35, 0], ['wetFloorSign', 27.0, 22.5, 0, { solid: false }], ['wheelchair', 31.8, 22.9, 0.3],
   // --- Elevator lobby ---
   ['elevatorDoors', 43.9, 15.5, W, { solid: false }], ['chair', 40.0, 17.55, S], ['plant', 43.4, 13.7, 0], ['plant', 36.6, 17.4, 0],
   // --- Equipment room ---
@@ -147,3 +146,28 @@ export const RAILS = [
 export const SPAWN = { x: 30.8, z: 8.0, yaw: Math.PI }; // staff lounge, facing the corridor door (yaw 0 = looking north / -z)
 export const NURSE_START = { x: 40, z: 6.5 };
 export const FLICKER = [[25, 11.5], [9.5, 25.5], [3.9, 5.5]];
+
+// ---------------------------------------------------------------- Phase 4
+// Item spawn points: [x, z, y, rotY]. Each run picks from these at random.
+export const ITEM_SPAWNS = {
+  keycard: { count: 1, at: [[26.0, 22.0, 0, 0.7], [17.4, 4.6, 0, 0.3], [40.2, 17.5, 0.47, 0.2], [6.2, 17.5, 1.1, 1.0], [11.0, 22.6, 0.47, 0], [21.2, 23.0, 0, 2.0], [42.4, 7.0, 0, 0.5]] },
+  syringe: { count: 1, at: [[26.4, 17.6, 1.03, 0], [28.0, 17.2, 1.03, 1.2], [21.5, 4.2, 1.03, 0.4], [24.6, 8.8, 0, 0.9], [41.2, 21.2, 0, 2.2]] },
+  donut: { count: 2, at: [[31.1, 4.9, 0.76, 0], [40.5, 3.0, 0.775, 0], [8.0, 17.4, 1.1, 0], [29.9, 5.2, 0.76, 0]] },
+  coffee: { count: 2, at: [[30.5, 5.0, 0.76, 0], [6.0, 17.3, 1.1, 0], [39.6, 3.4, 0.775, 0], [22.0, 18.4, 0, 0]] },
+  mop: { count: 2, at: [[24.0, 6.0, 0, 0.6], [30.0, 21.6, 0, 1.2], [42.0, 23.0, 0, 2.6]] },
+  pills: { count: 1, at: [[28.0, 17.2, 1.03, 0], [26.4, 17.6, 1.03, 0], [29.5, 14.2, 0, 0]] },
+  bedpan: { count: 1, at: [[24.9, 8.7, 0, 0.5], [22.9, 21.9, 0, 1.0], [38.6, 22.6, 0, 0]] },
+  ivBag: { count: 1, at: [[31.8, 14.0, 0, 0.3], [42.4, 20.4, 0, 1.2], [28.8, 22.9, 0, 0.4]] },
+  defib: { count: 1, at: [[21.5, 4.2, 1.03, -Math.PI / 2], [43.0, 23.0, 0, 0], [37.2, 22.6, 0, 1.6]] },
+};
+// Patients' tasks (bed positions come from BEDS by patient id)
+export const TASKS = [
+  { id: 'kid', patient: 'kid', title: 'Calm the screaming kid', short: 'Bed 1 · calm the kid', need: null },
+  { id: 'grandpa', patient: 'grandpa', title: 'Give Grandpa his pills', short: 'Bed 2 · Grandpa\u2019s pills', need: 'pills' },
+  { id: 'bob', patient: 'bob', title: 'Swap Bob\u2019s bedpan', short: 'Bed 3 · Bob\u2019s bedpan', need: 'bedpan' },
+  { id: 'ivlady', patient: 'ivlady', title: 'Hang the IV Lady\u2019s new bag', short: 'Bed 4 · new IV bag', need: 'ivBag' },
+  { id: 'frank', patient: 'frank', title: 'Shock Flatline Frank', short: 'ICU · defib Frank', need: 'defib' },
+];
+export const PUNCH_CLOCK = { x: 42.3, z: 12.4 };
+export const DRUG_FRIDGE = { x: 31.0, z: 18.0 };
+export const WET_SIGNS = [[6.2, 6.0], [20.5, 11.9], [27.0, 22.5], [30.5, 25.6]];
