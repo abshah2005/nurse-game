@@ -40,9 +40,42 @@ export function createPlayer(camera, colliders, spawn, settings) {
   const arms = buildArms();
   camera.add(arms.group);
 
+  p.breath = 1; p.holding = false; p.hide = null; p.fakeMoved = 0;
   p.update = (dt, input) => {
     const look = input.consumeLook();
     const sens = 0.0022 * (settings.sensitivity ?? 1);
+    // breath (only matters while hiding)
+    p.holding = !!(p.hide && input.breath && p.breath > 0);
+    if (p.holding) { p.breath -= dt / 7; if (p.breath <= 0) { p.breath = 0; p.holding = false; p.onGasp?.(); p.gaspLock = 2.5; } }
+    else p.breath = Math.min(1, p.breath + dt / 4);
+    if (p.gaspLock > 0) { p.gaspLock -= dt; p.holding = false; }
+    if (p.forceLook) { // caught: camera turns to face her
+      const f = p.forceLook;
+      let dy = f.yaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      p.yaw += dy * (1 - Math.exp(-8 * dt)); p.pitch += (f.pitch - p.pitch) * (1 - Math.exp(-8 * dt));
+      p.shake = Math.max(p.shake, 0.15);
+      camera.position.set(p.x, p.eye, p.z);
+      camera.rotation.set(p.pitch + (Math.random() - 0.5) * 0.02, p.yaw + (Math.random() - 0.5) * 0.02, 0, 'YXZ');
+      arms.group.visible = false;
+      return;
+    }
+    if (p.hide) {
+      const h = p.hide, c = h.cam;
+      const lim = h.type === 'fake' ? 0.5 : h.type === 'bed' ? 0.6 : 0.75;
+      p.hy = Math.max(-lim, Math.min(lim, (p.hy || 0) - look.x * sens));
+      p.hp = Math.max(-0.35, Math.min(0.35, (p.hp || 0) - look.y * sens * (settings.invertY ? -1 : 1)));
+      if (h.type === 'fake' && Math.hypot(look.x, look.y) > 2) p.fakeMoved = 0.7;
+      p.fakeMoved = Math.max(0, p.fakeMoved - dt);
+      const br = p.holding ? 0 : Math.sin(performance.now() / 600) * 0.006;
+      p.shake = Math.max(0, p.shake - dt);
+      const sh = p.shake * 0.04 + (p.holding ? (1 - p.breath) * 0.006 : 0);
+      camera.position.set(c.x, c.y + br, c.z);
+      camera.rotation.set(c.pitch + p.hp + (Math.random() - 0.5) * sh, c.yaw + p.hy + (Math.random() - 0.5) * sh, 0, 'YXZ');
+      camera.fov += (66 - camera.fov) * (1 - Math.exp(-5 * dt)); camera.updateProjectionMatrix();
+      p.speed = 0; p.running = false; p.lookBack = 0;
+      arms.group.visible = false;
+      return;
+    }
     p.yaw -= look.x * sens;
     p.pitch -= look.y * sens * (settings.invertY ? -1 : 1);
     p.pitch = Math.max(-1.35, Math.min(1.35, p.pitch));
@@ -91,6 +124,12 @@ export function createPlayer(camera, colliders, spawn, settings) {
     arms.update(dt, p, lb);
   };
   p.teleport = (x, z, yaw) => { p.x = x; p.z = z; p.yaw = yaw ?? p.yaw; p.vx = p.vz = 0; };
+  p.enterHide = (spot) => { p.hide = spot; p.hy = 0; p.hp = 0; p.preHide = { x: p.x, z: p.z }; p.x = spot.x; p.z = spot.z; p.breath = Math.max(p.breath, 0.6); };
+  p.exitHide = () => {
+    const s = p.hide; if (!s) return;
+    p.hide = null; p.x = s.exit.x; p.z = s.exit.z;
+    p.yaw = s.cam.yaw + (p.hy || 0); p.pitch = 0; p.crouch = false;
+  };
   return p;
 }
 

@@ -157,17 +157,19 @@ export function buildLevel(scene, o = {}) {
     obj.rotation.y = rot;
     staticRoot.add(obj);
     if (o.solid !== false) addCollider(level, obj, name);
+    else if (name === 'privacyCurtain') { obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj); level.sightOnly = level.sightOnly || []; level.sightOnly.push({ x0: bb.min.x, z0: bb.min.z, x1: bb.max.x, z1: bb.max.z, h: 2.4 }); }
   }
   // beds
   for (const b of BEDS) {
     const bed = P.hospitalBed();
     bed.position.set(b.x, 0, b.z);
-    bed.rotation.y = Math.PI;
+    bed.rotation.y = b.rot ?? Math.PI;
     bed.traverse((c) => { if (c.isLight) c.parent.remove(c); });
     staticRoot.add(bed);
     addCollider(level, bed, 'bed');
     const sign = F.wallSign(b.label, { w: 0.4, h: 0.12, size: 0.6 });
-    sign.position.set(b.x, 2.05, 0.11);
+    if (b.rot === -Math.PI / 2) { sign.position.set(0.11, 2.05, b.z); sign.rotation.y = Math.PI / 2; }
+    else sign.position.set(b.x, 2.05, 0.11);
     staticRoot.add(sign);
     level.beds.push(b);
   }
@@ -210,6 +212,7 @@ export function buildLevel(scene, o = {}) {
   }
 
   level.nav = buildNav(level);
+  level.sight = buildSight(level);
   batchStatic(staticRoot, level);
   return level;
 }
@@ -279,6 +282,7 @@ export function updateDoors(level, agents, dt) {
       if (Math.abs(d.target) < 0.01) { // decide swing direction from the side they're on
         const side = d.a === 'h' ? (near.z < d.z ? -1 : 1) : (near.x < d.x ? 1 : -1);
         d.target = side * 1.45;
+        level.onDoorOpen?.(d, near);
       }
     } else if ((d.idle += dt) > 1.4) d.target = 0;
     const sp = near?.running ? 7 : 4;
@@ -366,7 +370,38 @@ function buildNav(level) {
     if (d.narrow) { if (d.a === 'h') mark(d.x - hw, d.z - 0.12, d.x + hw, d.z + 0.12, 2); else mark(d.x - 0.12, d.z - hw, d.x + 0.12, d.z + hw, 2); }
   }
   // re-block solid props that ended up on door cells
-  return { nx, nz, grid, cell: CELL };
+  return { nx, nz, grid, cell: CELL, doors: level.doors.filter((d) => !d.exit).map((d) => ({ a: d.a, x: d.x, z: d.z, w: d.w })) };
+}
+
+// Line-of-sight grids: walls only (hearing), tall blockers (standing), low blockers (crouching)
+function buildSight(level) {
+  const cell = 0.2, nx = Math.ceil(BOUNDS.x1 / cell), nz = Math.ceil(BOUNDS.z1 / cell);
+  const g = new Uint8Array(nx * nz); // bit1 wall, bit2 tall, bit4 low
+  const mark = (c, bit) => {
+    const i0 = Math.max(0, Math.floor(c.x0 / cell)), i1 = Math.min(nx - 1, Math.floor(c.x1 / cell));
+    const j0 = Math.max(0, Math.floor(c.z0 / cell)), j1 = Math.min(nz - 1, Math.floor(c.z1 / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) g[i + j * nx] |= bit;
+  };
+  for (const c of level.colliders) {
+    if (c.wall) mark(c, 1 | 2 | 4);
+    else if ((c.h ?? 0) > 1.45) mark(c, 2 | 4);
+    else if ((c.h ?? 0) > 0.75) mark(c, 4);
+  }
+  for (const c of level.sightOnly || []) mark(c, 2 | 4);
+  return { g, nx, nz, cell };
+}
+// bit: 1 walls, 2 standing, 4 crouching. Skips `skip` metres at both ends.
+export function losClear(sight, ax, az, bx, bz, bit = 2, skip = 0.35) {
+  const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.15);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, s = t * d;
+    if (s < skip || d - s < skip) continue;
+    const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+    const ci = Math.floor(x / sight.cell), cj = Math.floor(z / sight.cell);
+    if (ci < 0 || cj < 0 || ci >= sight.nx || cj >= sight.nz) return false;
+    if (sight.g[ci + cj * sight.nx] & bit) return false;
+  }
+  return true;
 }
 
 export function navBlocked(nav, x, z) {
@@ -424,13 +459,19 @@ export function findPath(nav, sx, sz, tx, tz) {
   for (let n = t; n !== -1; n = came[n]) cells.push(n);
   cells.reverse();
   const pts = cells.map((n) => ({ x: ((n % nx) + 0.5) * cell, z: (((n / nx) | 0) + 0.5) * cell, type: grid[n] }));
+  // walk through the middle of doorways
+  if (nav.doors) for (const p of pts) {
+    if (p.type < 2) continue;
+    const d = nav.doors.find((q) => (q.a === 'h' ? Math.abs(p.x - q.x) < q.w / 2 && Math.abs(p.z - q.z) < 0.6 : Math.abs(p.z - q.z) < q.w / 2 && Math.abs(p.x - q.x) < 0.6));
+    if (d) { if (d.a === 'h') p.x = d.x; else p.z = d.z; p.anchor = true; }
+  }
   // string-pull smoothing (keep door cells as anchors so she goes straight through)
   const out = [pts[0]];
   let a = 0;
   while (a < pts.length - 1) {
     let b = pts.length - 1;
     while (b > a + 1 && !lineFree(nav, pts[a], pts[b])) b--;
-    for (let k = a + 1; k < b; k++) if (pts[k].type === 2) { b = k; break; }
+    for (let k = a + 1; k < b; k++) if (pts[k].anchor) { b = k; break; }
     out.push(pts[b]);
     a = b;
   }

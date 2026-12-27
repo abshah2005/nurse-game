@@ -10,8 +10,8 @@ punch your timesheet and get out before 6 AM.
 | Phase | What | Status |
 |---|---|---|
 | 1 | **3D models of every entity**, reviewed and improved in a model gallery (`gallery.html`) | ✅ first pass |
-| 2 | Hospital map and first-person movement (run, crouch, look back) (`index.html`) | 🚧 test build |
-| 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | — |
+| 2 | Hospital map and first-person movement (run, crouch, look back) (`index.html`) | ✅ test build |
+| 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | 🚧 test build |
 | 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | — |
 | 5 | Intensity system, sounds, voice-note system, settings, polish, mobile controls | — |
 
@@ -90,9 +90,19 @@ Hiding spots, each with a different risk:
 - **Catch:** she grabs you, spins you round and hip-bumps you across the room
   (ragdoll), then the write-up screen appears.
 
-### AI states
-`PATROL → INVESTIGATE (heard noise) → SEARCH → CHASE → (LOST YOU → SEARCH)`
-plus `STUCK`, `SLIPPED`, `DISTRACTED (donut)`, `ASLEEP (anesthesia)`, `ENRAGED`.
+### AI (Phase 3, `src/game/nurse.js`)
+`patrol → idle at a place → (glimpse/noise) investigate → look around → (eye full) alert/shout → chase
+→ lost you (3 s out of sight) → go to last known spot → search → check up to 3 hiding spots → pretend to leave → come back once → patrol`
+- **Sight:** 124° cone, 15 m (8 m if you crouch, ×0.7 in the dark wards), blocked by walls, tall furniture and curtains;
+  crouching hides you behind beds and counters. Suspicion fills in ~1 s at 6 m, ~3 s at long range, almost instantly up close.
+  Sneak up right behind her by crouching (for the anesthesia later).
+- **Hearing:** running footsteps 10 m, walking 4 m, crouching 0.8 m, stumbling 9 m, running through a door 7 m,
+  getting in/out of a hiding spot 1–3.5 m, gasping when your breath runs out 6.5 m. Walls halve the range.
+- **Hiding checks:** if she *saw* you hide she walks straight there and pulls you out. Otherwise she checks nearby spots.
+  Chance she finds you when she checks yours: curtain 90%, locker 55%, cart 50%, under bed 45%, fake patient 12%
+  (100% if you moved). Holding your breath ×0.4; breathing right next to her +30% and she checks that spot first.
+- **Caught:** she grabs you, you get a write-up (3 = fired), and you restart in the lounge.
+- Still to come: `SLIPPED`, `DISTRACTED (donut)`, `ASLEEP (anesthesia)`, `ENRAGED` (Phase 4).
 
 ## 💉 Anesthesia injection (new)
 - **One syringe per run**, spawned at a random place (med cabinet, crash cart, her office desk...).

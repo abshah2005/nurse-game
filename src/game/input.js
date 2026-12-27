@@ -41,7 +41,7 @@ export function createInput(canvas, ui) {
   // ---------- touch ----------
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
   const lookT = { id: null, x: 0, y: 0 };
-  const btn = { run: false, look: false };
+  const btn = { run: false, look: false, breath: false };
   if (isTouch) {
     const zone = ui.touchZone;
     zone.addEventListener('touchstart', (e) => {
@@ -85,6 +85,7 @@ export function createInput(canvas, ui) {
     };
     hold(ui.btnRun, 'run');
     hold(ui.btnLook, 'look');
+    hold(ui.btnBreath, 'breath');
     ui.btnCrouch.addEventListener('touchstart', (e) => { st.crouch = !st.crouch; ui.btnCrouch.classList.toggle('on', st.crouch); e.preventDefault(); e.stopPropagation(); }, { passive: false });
     ui.btnAct.addEventListener('touchstart', (e) => { st.actionPressed = true; e.preventDefault(); e.stopPropagation(); }, { passive: false });
   }
@@ -101,6 +102,7 @@ export function createInput(canvas, ui) {
     st.move.x = x; st.move.y = y;
     st.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || btn.run || (stick.id !== null && l > 0.97);
     st.lookBack = keys.has('KeyQ') || rmb || btn.look;
+    st.breath = keys.has('Space') || btn.breath;
     if (keys.has('ControlLeft')) st.crouchHold = true; else st.crouchHold = false;
     st.action = st.actionPressed;
     st.actionPressed = false;

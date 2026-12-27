@@ -61,13 +61,51 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 #bLook{right:118px;bottom:40px;font-size:24px}
 #bCrouch{right:22px;bottom:22px;width:60px;height:60px}
 #bAct{right:118px;bottom:126px;width:58px;height:58px;display:none}
+/* hiding */
+#hideFx{position:absolute;inset:0;opacity:0;transition:opacity .25s}
+#hideFx.on{opacity:1}
+#hideFx.locker{background:repeating-linear-gradient(180deg,#050708 0 3.2vh,transparent 3.2vh 6.4vh),linear-gradient(90deg,#050708 0 16%,transparent 16% 84%,#050708 84%);box-shadow:inset 0 0 160px 60px #000}
+#hideFx.bed{background:linear-gradient(180deg,#07090a 0 42%,#07090ad0 50%,transparent 62%),linear-gradient(0deg,#000a,transparent 20%);box-shadow:inset 0 0 140px 50px #000}
+#hideFx.cart{background:radial-gradient(ellipse 70% 55% at 50% 40%,transparent 55%,#3d5a77 72%,#1d2d3d 100%);box-shadow:inset 0 0 120px 40px #000c}
+#hideFx.curtain{background:linear-gradient(90deg,#4f8a7c99 0 30%,#8fc4b844 50%,#4f8a7c99 70% 100%);box-shadow:inset 0 0 120px 30px #000a}
+#hideFx.fake{background:linear-gradient(0deg,#e9ecef 0 14%,#e9ecefaa 20%,transparent 32%);box-shadow:inset 0 0 120px 40px #000b}
+#breath{position:absolute;left:50%;bottom:58px;width:min(220px,46vw);height:8px;margin-left:min(-110px,-23vw);border-radius:9px;background:#0009;overflow:hidden;opacity:0;transition:opacity .3s}
+#breath i{display:block;height:100%;background:linear-gradient(90deg,#9fd8ff,#e6f6ff)}
+#breath.holding i{background:linear-gradient(90deg,#ffb347,#ffe0a0)}
+#hideTip{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);font-size:13px;color:#cfe;opacity:0;white-space:nowrap;text-shadow:0 1px 4px #000}
+#hint{position:absolute;left:50%;top:40%;transform:translateX(-50%);font:400 28px 'Archivo Black',Inter;color:#fff;opacity:0;transition:opacity .3s;text-shadow:0 2px 10px #000}
+/* her awareness */
+#eye{position:absolute;left:50%;top:14px;width:64px;height:34px;margin-left:-32px;opacity:0;transition:opacity .3s,transform .2s;--s:0}
+#eye svg{width:100%;height:100%;overflow:visible}
+#eye .lid{fill:#0008;stroke:#fff;stroke-width:3}
+#eye .iris{fill:#fff;transform-origin:32px 17px;transform:scale(calc(.15 + var(--s) * .85))}
+#eye.chase .lid{stroke:#ff3b2a;fill:#3a0905c0}
+#eye.chase .iris{fill:#ff3b2a}
+#eye.pop{transform:scale(1.5)}
+/* write-up */
+#writeup{background:#000c}
+.paper{width:min(440px,100%);background:#f7f3e6;color:#222;border-radius:4px;padding:26px 26px 20px;box-shadow:0 20px 60px #000;font-family:'Courier New',monospace;transform:rotate(-1.2deg)}
+.paper h2{margin:0 0 4px;font:400 26px 'Archivo Black',Inter;letter-spacing:.02em;color:#1d2a48}
+.paper .sub{font-size:12px;color:#777;margin-bottom:14px;border-bottom:2px solid #1d2a48;padding-bottom:8px}
+.paper dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 14px;font-size:14px}
+.paper dt{color:#666}.paper dd{margin:0;font-weight:700}
+.paper #wReason{color:#b3261e}
+.paper .stamp{display:inline-block;border:3px solid #b3261e;color:#b3261e;font:400 22px 'Archivo Black',Inter;padding:4px 12px;transform:rotate(-8deg);margin:4px 0 14px}
+#writeup.fired .stamp{font-size:30px}
+.paper .btn{background:#1d2a48;color:#fff;border-color:#1d2a48;font-family:Inter}
+#bBreath{right:118px;bottom:40px;font-size:26px;display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
+  <div id="hideFx"></div>
   <div id="lbv"></div>
+  <div id="eye"><svg viewBox="0 0 64 34"><path class="lid" d="M2 17 Q32 -8 62 17 Q32 42 2 17Z"/><circle class="iris" cx="32" cy="17" r="10"/></svg></div>
+  <div id="hint"></div>
+  <div id="breath"><i></i></div>
+  <div id="hideTip"></div>
   <div id="cross"></div>
   <div id="room"></div>
   <div id="prompt"></div>
@@ -82,13 +120,14 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   <div class="tbtn" id="bLook" aria-label="Look behind">👀</div>
   <div class="tbtn" id="bCrouch">CROUCH</div>
   <div class="tbtn" id="bAct">✋</div>
+  <div class="tbtn" id="bBreath" aria-label="Hold breath">🫁</div>
 </div>
 
 <div class="overlay" id="title">
   <div class="box">
     <h1>CODE <b>BROWN</b></h1>
-    <div class="tag">Night Shift · Phase 2 test build</div>
-    <p>Explore the hospital at night. The Head Nurse is on patrol. Try running, crouching and <b>looking behind you</b>. Turn on <b>Chase test</b> in the menu to make her come after you, and lure her through the orange <b>STAFF ONLY</b> doors: her hips get stuck.</p>
+    <div class="tag">Night Shift · Phase 3 test build</div>
+    <p>The Head Nurse is on patrol and now she <b>sees and hears you</b>. Running is loud, crouching is quiet. If the eye at the top fills up, she's spotted you: <b>RUN</b>, look behind you, lure her through the orange <b>STAFF ONLY</b> doors (her hips get stuck), break line of sight and <b>hide</b> in a locker, under a bed, in a laundry cart, behind a curtain or in an empty bed. Hold your breath when she's close. Three write-ups and you're fired.</p>
     <div id="loadbar"><i></i></div>
     <div id="loadtxt">Loading…</div>
     <div class="btns">
@@ -101,6 +140,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       <kbd>Shift</kbd><span>run (watch your stamina)</span>
       <kbd>C</kbd><span>crouch</span>
       <kbd>Q / Right mouse</kbd><span>hold to look behind while running</span>
+      <kbd>E</kbd><span>hide / get out</span>
+      <kbd>Space</kbd><span>hold your breath while hiding</span>
       <kbd>Esc</kbd><span>menu &amp; settings</span>
     </div>
     <div class="keys" id="keysTouch" hidden>
@@ -108,6 +149,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       <kbd>Right thumb</kbd><span>drag to look</span>
       <kbd>RUN</kbd><span>hold to sprint</span>
       <kbd>👀</kbd><span>hold to look behind</span>
+      <kbd>✋</kbd><span>hide / get out (appears near a hiding spot)</span>
+      <kbd>🫁</kbd><span>hold your breath while hiding</span>
       <kbd>❚❚</kbd><span>menu &amp; settings</span>
     </div>
   </div>
@@ -119,7 +162,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
     <div class="settings">
       <label for="sName">Head Nurse name</label><input type="text" id="sName" maxlength="18">
       <label for="sMode">Head Nurse</label>
-      <select id="sMode"><option value="patrol">Patrol (walks her route)</option><option value="chase">Chase test (comes after you)</option><option value="frozen">Frozen (stands still)</option></select>
+      <select id="sMode"><option value="normal">Normal (sees &amp; hears you)</option><option value="chase">Chase test (always knows where you are)</option><option value="frozen">Frozen (stands still)</option></select>
+      <label for="sDebug">Show her vision &amp; noise rings</label><input type="checkbox" id="sDebug">
       <label for="sSens">Look sensitivity</label><input type="range" id="sSens" min="0.3" max="2.5" step="0.05">
       <label for="sInv">Invert look up/down</label><input type="checkbox" id="sInv">
     </div>
@@ -129,6 +173,20 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       <a class="btn" href="gallery.html">Model gallery</a>
     </div>
     <p id="stats" style="font-size:12px"></p>
+  </div>
+</div>
+<div class="overlay" id="writeup" hidden>
+  <div class="paper">
+    <h2>EMPLOYEE WRITE-UP</h2>
+    <div class="sub">Code Brown General Hospital · Night shift · Form HR-13</div>
+    <dl>
+      <dt>Employee</dt><dd>Intern (you)</dd>
+      <dt>Date</dt><dd id="wDate">03:13</dd>
+      <dt>Reason</dt><dd id="wReason">Running in the corridors</dd>
+      <dt>Written up by</dt><dd id="wBy">Head Nurse Gertrude</dd>
+    </dl>
+    <div class="stamp" id="wStrike">Strike 1 of 3</div>
+    <div><button class="btn" id="wBtn">Back to work</button></div>
   </div>
 </div>
 <script type="module" src="src/game/main.js"></script>

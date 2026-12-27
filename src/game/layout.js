@@ -69,6 +69,19 @@ export const BEDS = [
   { x: 9.1, z: 1.3, patient: 'bob', pose: 'lieBed', label: 'Bed 3' },
   { x: 12.4, z: 1.3, patient: 'ivlady', pose: 'sitBed', label: 'Bed 4' },
   { x: 18, z: 1.3, patient: 'frank', pose: 'lieBed', label: 'ICU' },
+  // empty beds: hide in them as a "fake patient"
+  { x: 1.3, z: 5.2, rot: -Math.PI / 2, patient: null, label: 'Bed 5' },
+  { x: 20.6, z: 1.3, patient: null, label: 'ICU 2' },
+];
+
+// Standing behind a privacy curtain: [x, z, yaw facing the curtain]
+export const CURTAIN_SPOTS = [[3.45, 2.0, -Math.PI / 2], [6.85, 2.0, -Math.PI / 2], [10.2, 2.0, -Math.PI / 2], [16.0, 2.85, Math.PI]];
+
+// Places she visits on patrol: [x, z, weight, name]
+export const POIS = [
+  [22, 15.3, 3, 'station'], [7, 5.5, 2, 'wardA'], [18, 5.5, 1.5, 'icu'], [28.3, 2.2, 1.5, 'vending'], [40, 1.7, 1.5, 'office'],
+  [7, 20.5, 1, 'reception'], [30, 16, 1, 'pharmacy'], [29, 21.5, 1, 'storage'], [40, 15.5, 1, 'lobby'], [40, 21.5, 1, 'equipment'],
+  [22, 25.5, 1, 'southCorridor'], [34.5, 11.5, 1, 'corridorEast'], [8, 11.5, 1, 'corridorWest'], [24, 6, 0.6, 'supply'], [21, 22.4, 0.6, 'linen'],
 ];
 
 // Props: [builder, x, z, rotY, {y, solid, opts}]
@@ -133,5 +146,4 @@ export const RAILS = [
 
 export const SPAWN = { x: 30.8, z: 8.0, yaw: Math.PI }; // staff lounge, facing the corridor door (yaw 0 = looking north / -z)
 export const NURSE_START = { x: 40, z: 6.5 };
-export const PATROL = [[40, 8.5], [40, 11.5], [15.5, 11.5], [15.5, 25.5], [34.5, 25.5], [34.5, 11.5], [24, 11.5], [24, 8.6], [24, 11.5], [40, 11.5]];
 export const FLICKER = [[25, 11.5], [9.5, 25.5], [3.9, 5.5]];
