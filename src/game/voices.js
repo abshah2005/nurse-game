@@ -51,8 +51,9 @@ export function createVoices(audio, { onSubtitle } = {}) {
     // bundled clips
     try {
       const m = await (await fetch('sounds/manifest.json', { cache: 'no-cache' })).json();
-      for (const group of Object.keys(m)) for (const cat of Object.keys(m[group])) for (const file of m[group][cat]) {
-        V.clips.push({ group, cat, name: file, url: `sounds/${group}/${cat}/${encodeURIComponent(file)}`, builtIn: true });
+      for (const group of Object.keys(m)) for (const cat of Object.keys(m[group])) for (const entry of m[group][cat]) {
+        const file = typeof entry === 'string' ? entry : entry.file; // entry: "name.mp3" or { file, text }
+        V.clips.push({ group, cat, name: file, text: entry.text, url: `sounds/${group}/${cat}/${encodeURIComponent(file)}`, builtIn: true });
       }
     } catch { /* no bundled clips yet */ }
     // your uploads
@@ -93,7 +94,7 @@ export function createVoices(audio, { onSubtitle } = {}) {
     const dest = group === 'voice' ? audio.nurseVoice : opts.pos ? audio.positional(opts.pos, 'sfx') : group === 'scream' ? audio.sfxBus : audio.voiceBus;
     src.connect(dest);
     src.start();
-    if (group === 'voice') { voiceBusyUntil = t + c.buf.duration + 0.25; onSubtitle?.(subtitleFrom(c.name), c.buf.duration); }
+    if (group === 'voice') { voiceBusyUntil = t + c.buf.duration + 0.25; onSubtitle?.(c.text ?? subtitleFrom(c.name), c.buf.duration); }
     return true;
   };
 

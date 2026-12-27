@@ -1,5 +1,184 @@
 {
-  "voice": { "spotted": [], "chase": [], "lost": [], "search": [], "stuck": [], "slip": [], "asleep": [], "wake": [], "caught": [], "idle": [] },
-  "meme": { "caught": [], "spotted": [], "slip": [], "win": [] },
-  "scream": { "player": [], "kid": [] }
+ "voice": {
+  "spotted": [
+   {
+    "file": "oye.mp3",
+    "text": "OYE!",
+    "auto": true
+   },
+   {
+    "file": "tum-yahan-kya-kar-rahi-ho.mp3",
+    "text": "Tum! Yahan kya kar rahi ho?!",
+    "auto": true
+   }
+  ],
+  "chase": [
+   {
+    "file": "oye-ruk.mp3",
+    "text": "Oye ruk!",
+    "auto": true
+   },
+   {
+    "file": "oye-ruk-ja.mp3",
+    "text": "Oye ruk ja!",
+    "auto": true
+   },
+   {
+    "file": "haye-ye-wo.mp3",
+    "text": "Haye ye wo!",
+    "auto": true
+   },
+   {
+    "file": "bhaag-kahan-rahi-ho.mp3",
+    "text": "Bhaag kahan rahi ho?!",
+    "auto": true
+   },
+   {
+    "file": "ruk-ja-warna.mp3",
+    "text": "Ruk ja, warna…!",
+    "auto": true
+   },
+   {
+    "file": "pakar-lungi-main-tumhein.mp3",
+    "text": "Pakar lungi main tumhein!",
+    "auto": true
+   }
+  ],
+  "lost": [
+   {
+    "file": "kahan-gayi.mp3",
+    "text": "Kahan gayi…?",
+    "auto": true
+   },
+   {
+    "file": "mil-jao-gi-tum.mp3",
+    "text": "Mil jao gi tum…",
+    "auto": true
+   },
+   {
+    "file": "chhup-kar-dikhao-zara.mp3",
+    "text": "Chhup kar dikhao zara…",
+    "auto": true
+   }
+  ],
+  "search": [
+   {
+    "file": "hmmm.mp3",
+    "text": "Hmmmm…",
+    "auto": true
+   },
+   {
+    "file": "main-jaanti-hoon-tum-yahin-ho.mp3",
+    "text": "Main jaanti hoon tum yahin ho…",
+    "auto": true
+   },
+   {
+    "file": "chalo-main-ja-rahi-hoon.mp3",
+    "text": "Chalo, main ja rahi hoon…",
+    "auto": true
+   }
+  ],
+  "stuck": [
+   {
+    "file": "haye-meri-kamar.mp3",
+    "text": "Haye meri kamar!",
+    "auto": true
+   },
+   {
+    "file": "uff-ye-darwaza.mp3",
+    "text": "Uff! Ye darwaza!",
+    "auto": true
+   },
+   {
+    "file": "kis-ne-banaya-ye-darwaza.mp3",
+    "text": "Kis ne banaya ye darwaza?!",
+    "auto": true
+   }
+  ],
+  "slip": [
+   {
+    "file": "haaaye.mp3",
+    "text": "Haaaaye!",
+    "auto": true
+   },
+   {
+    "file": "haye-allah-kis-ne-pocha-lagaya.mp3",
+    "text": "Haye Allah! Kis ne pocha lagaya?!",
+    "auto": true
+   }
+  ],
+  "asleep": [
+   {
+    "file": "ye-kya-haaai.mp3",
+    "text": "Ye… kya… haaaai…",
+    "auto": true
+   },
+   {
+    "file": "yawn.mp3",
+    "text": "*yaaawn*",
+    "auto": true
+   }
+  ],
+  "wake": [
+   {
+    "file": "ab-dekhna.mp3",
+    "text": "Ab dekhna!",
+    "auto": true
+   },
+   {
+    "file": "kaun-tha.mp3",
+    "text": "KAUN THA?!",
+    "auto": true
+   }
+  ],
+  "caught": [
+   {
+    "file": "pakar-liya.mp3",
+    "text": "Pakar liya!",
+    "auto": true
+   },
+   {
+    "file": "ab-aya-maza.mp3",
+    "text": "Ab aya maza?!",
+    "auto": true
+   },
+   {
+    "file": "chalo-write-up.mp3",
+    "text": "Chalo, write-up!",
+    "auto": true
+   }
+  ],
+  "idle": [
+   {
+    "file": "ye-aaj-kal-ke-interns.mp3",
+    "text": "Ye aaj kal ke interns…",
+    "auto": true
+   },
+   {
+    "file": "tch-tch-tch.mp3",
+    "text": "Tch tch tch…",
+    "auto": true
+   },
+   {
+    "file": "mera-chart-kahan-hai.mp3",
+    "text": "Mera chart kahan hai?",
+    "auto": true
+   },
+   {
+    "file": "koi-kaam-theek-se-nahi-karta.mp3",
+    "text": "Koi kaam theek se nahi karta…",
+    "auto": true
+   }
+  ]
+ },
+ "meme": {
+  "caught": [],
+  "spotted": [],
+  "slip": [],
+  "win": []
+ },
+ "scream": {
+  "player": [],
+  "kid": []
+ }
 }
