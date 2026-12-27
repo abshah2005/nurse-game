@@ -135,6 +135,35 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 .mg-box svg{position:absolute;inset:0;width:100%;height:100%}.mg-box line{stroke:#9fd8ff;stroke-width:1.4}
 .mg-node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid #9fd8ff;background:#143943;font:700 18px Inter;cursor:pointer;touch-action:manipulation}
 .mg-node.ok{background:#1f6a3a;border-color:#6f9}
+/* Phase 5 */
+#subs{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);max-width:min(640px,90vw);text-align:center;font:600 18px Inter;color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .3s}
+#subs b{color:#ffb3a6}
+#danger{position:absolute;inset:0;box-shadow:inset 0 0 150px 36px #b10000;opacity:0;pointer-events:none}
+#face{position:absolute;right:14px;bottom:14px;width:calc(46px + 44px * var(--k,0));height:calc(46px + 44px * var(--k,0));filter:drop-shadow(0 0 calc(18px * var(--r,0)) #ff2a00);opacity:calc(.45 + .55 * var(--k,0));transition:width .2s,height .2s}
+#face svg{width:100%;height:100%}
+#face .skin{fill:color-mix(in srgb,#c48a66,#ff3b1f calc(var(--r,0) * 70%))}
+#face.shake{animation:fshake .12s infinite}
+#face.zz{opacity:.5;filter:grayscale(1)}
+@keyframes fshake{0%{transform:translate(1px,-1px) rotate(-3deg)}50%{transform:translate(-2px,1px) rotate(3deg)}100%{transform:translate(1px,1px) rotate(-1deg)}}
+.touch #face{right:auto;left:14px;bottom:auto;top:96px}
+#runFlash{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);font:400 clamp(60px,14vw,140px)/1 'Archivo Black',Inter;color:#ff3b1f;text-shadow:0 6px 30px #000;opacity:0;pointer-events:none}
+#runFlash.go{animation:run 1.1s ease-out}
+@keyframes run{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+#grain{position:absolute;inset:-50%;opacity:.06;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .5s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,-2%)}100%{transform:translate(2%,4%)}}
+#voices .box{width:min(760px,100%)}
+#voices h3{margin:18px 0 2px;font:400 20px 'Archivo Black',Inter}
+.vnote{font-size:13px}.vnote code{background:#1a3d46;padding:1px 5px;border-radius:4px}
+.vrow{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.vhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.vhead b{color:var(--mint)}.vhead span{font-size:13px}.vhead em{font-size:12px;color:var(--mute)}
+.vclips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.vclip{display:inline-flex;align-items:center;gap:6px;background:#143943;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 2px;font-size:13px}
+.vclip button{min-width:32px;min-height:32px;border-radius:50%;border:0;background:#1f4a55;cursor:pointer}
+.vclip i{font-size:11px;color:var(--mute)}.vclip.bad{opacity:.5;text-decoration:line-through}
+.vempty{font-size:12px;color:var(--mute)}
+.vadd{grid-column:2;grid-row:1;min-height:40px;font-size:14px;cursor:pointer}
+body.calm #grain{animation:none}
+@media (prefers-reduced-motion:reduce){#grain{animation:none}#face.shake{animation:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -142,7 +171,20 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="hideFx"></div>
+  <div id="danger"></div>
+  <div id="grain"></div>
   <div id="rage"></div>
+  <div id="subs"></div>
+  <div id="runFlash">RUN!</div>
+  <div id="face" aria-hidden="true"><svg viewBox="0 0 100 100">
+    <ellipse cx="50" cy="22" rx="20" ry="15" fill="#c9c7c2"/><ellipse cx="50" cy="40" rx="34" ry="24" fill="#bdbab5"/>
+    <path d="M30 18 h40 l-4 10 h-32z" fill="#f6f6f2"/><rect x="31" y="25" width="38" height="3" fill="#25365c"/>
+    <ellipse class="skin" cx="50" cy="58" rx="30" ry="32"/>
+    <path d="M28 46 l16 6 M72 46 l-16 6" stroke="#5d5751" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#fff" stroke="#5a1420" stroke-width="3"><path d="M24 54 q10 -8 20 0 q-2 9 -10 9 q-9 0 -10 -9z"/><path d="M76 54 q-10 -8 -20 0 q2 9 10 9 q9 0 10 -9z"/></g>
+    <circle cx="35" cy="57" r="3" fill="#2a1a10"/><circle cx="65" cy="57" r="3" fill="#2a1a10"/>
+    <path d="M47 60 q3 10 6 0" fill="#b8795a"/><path d="M38 78 q12 -7 24 0" stroke="#8a2f3a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg></div>
   <div id="toast"></div>
   <div id="zzz"></div>
   <div id="objectives"><div id="clock">03:00 AM</div><ul id="tasklist"></ul></div>
@@ -173,7 +215,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <div class="overlay" id="title">
   <div class="box">
     <h1>CODE <b>BROWN</b></h1>
-    <div class="tag">Night Shift · Phase 4 test build</div>
+    <div class="tag">Night Shift · Phase 5 test build · 🎧 sound on</div>
     <p>Finish your <b>5 patient rounds</b> (some need an item first), <b>clock out</b> at the timesheet and escape through the <b>staff exit</b> with the keycard, all before <b>6 AM</b>. The Head Nurse sees and hears you: run, hide, hold your breath. Fight back with <b>💉 anesthesia</b> (from behind!), <b>🍩 donuts</b>, <b>🧹 mop puddles</b> and <b>☕ coffee</b>. Three write-ups and you're fired.</p>
     <div id="loadbar"><i></i></div>
     <div id="loadtxt">Loading…</div>
@@ -217,16 +259,32 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       <label for="sDiff">Difficulty</label><select id="sDiff"></select>
       <label for="sMode">Head Nurse</label>
       <select id="sMode"><option value="normal">Normal (sees &amp; hears you)</option><option value="chase">Chase test (always knows where you are)</option><option value="frozen">Frozen (stands still)</option></select>
+      <label for="vMaster">Volume</label><input type="range" id="vMaster" min="0" max="1" step="0.05">
+      <label for="vMusic">Music</label><input type="range" id="vMusic" min="0" max="1" step="0.05">
+      <label for="vSfx">Sound effects</label><input type="range" id="vSfx" min="0" max="1" step="0.05">
+      <label for="vVoice">Her voice</label><input type="range" id="vVoice" min="0" max="1.5" step="0.05">
+      <label for="sSubs">Subtitles</label><input type="checkbox" id="sSubs">
+      <label for="sShake">Screen shake</label><input type="checkbox" id="sShake">
+      <label for="sCalm">Reduce flashing</label><input type="checkbox" id="sCalm">
       <label for="sDebug">Show her vision &amp; noise rings</label><input type="checkbox" id="sDebug">
       <label for="sSens">Look sensitivity</label><input type="range" id="sSens" min="0.3" max="2.5" step="0.05">
       <label for="sInv">Invert look up/down</label><input type="checkbox" id="sInv">
     </div>
     <div class="btns">
       <button class="btn primary" id="resumeBtn">Resume</button>
+      <button class="btn" id="voicesBtn">🎙️ Voice notes</button>
       <button class="btn" id="respawnBtn">Back to the lounge</button>
       <a class="btn" href="gallery.html">Model gallery</a>
     </div>
     <p id="stats" style="font-size:12px"></p>
+  </div>
+</div>
+<div class="overlay" id="voices" hidden>
+  <div class="box">
+    <h1 style="font-size:40px">VOICE NOTES</h1>
+    <p>Give her a real voice. Record lines on your phone (any format your browser plays: m4a, mp3, wav, ogg) and add them to a category. Several per category is best: she picks a random one and never repeats it twice in a row. They play from where she is, muffled through walls.</p>
+    <div class="btns"><button class="btn primary" id="voicesClose">Done</button></div>
+    <div id="voiceList"></div>
   </div>
 </div>
 <div class="overlay" id="writeup" hidden>

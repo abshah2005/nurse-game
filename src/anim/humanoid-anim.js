@@ -188,6 +188,20 @@ export const CLIPS = {
     p.jaw = [0.3 + 0.1 * Math.sin(t * 7), 0, 0];
     return p;
   },
+  hipcheck: (t, o) => { // THE HIP BUMP
+    const p = {};
+    const s = Math.sin(t * 7.5);
+    p.hips = [0.1, 0.95 * s, 0.55 * s];
+    p.pos = { hips: [0.16 * s, -0.04, 0] };
+    p.spine = [0.1, -0.5 * s, -0.3 * s];
+    p.chest = [0.05, -0.2 * s, -0.1 * s];
+    p.head = [-0.1, 0.3 * s, 0];
+    arm(p, 'L', 0.2, -0.3, 1.8, 0.6, 0.15); p.hand_L = [0, 0, -0.6]; // hands on hips
+    arm(p, 'R', 0.2, -0.3, 1.8, -0.6, 0.15); p.hand_R = [0, 0, 0.6];
+    leg(p, 'L', -0.2, 0.25, 0.05, 0.1); leg(p, 'R', 0.1, 0.2, 0, 0.1);
+    p.jaw = [0.25, 0, 0];
+    return p;
+  },
   eat: (t, o) => { // distracted by a donut: munch munch
     const p = CLIPS.idle(t, o);
     const c = Math.max(0, Math.sin(t * 9));

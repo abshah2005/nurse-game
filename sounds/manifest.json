@@ -1,0 +1,5 @@
+{
+  "voice": { "spotted": [], "chase": [], "lost": [], "search": [], "stuck": [], "slip": [], "asleep": [], "wake": [], "caught": [], "idle": [] },
+  "meme": { "caught": [], "spotted": [], "slip": [], "win": [] },
+  "scream": { "player": [], "kid": [] }
+}

@@ -318,7 +318,7 @@ export function createLightPool(scene, level, n = 8) {
   }
   let timer = 0;
   const BASE = 7;
-  return function update(cam, dt, t) {
+  return function update(cam, dt, t, haunt) {
     timer -= dt;
     if (timer <= 0) {
       timer = 0.25;
@@ -340,7 +340,8 @@ export function createLightPool(scene, level, n = 8) {
         s.k -= dt / 0.2;
         if (s.k <= 0) { s.k = 0; s.f = s.next; s.next = null; if (s.f) s.l.position.set(s.f.x, s.f.y, s.f.z); }
       } else if (s.f) s.k = Math.min(1, s.k + dt / 0.25);
-      const fl = s.f ? s.f.level : 0;
+      let fl = s.f ? s.f.level : 0;
+      if (haunt && s.f && haunt.k > 0.55 && Math.hypot(s.f.x - haunt.x, s.f.z - haunt.z) < 5.5) fl *= Math.sin(t * 23 + s.f.x * 3) + Math.sin(t * 7.7 + s.f.z) > -0.4 ? 1 : 0.06;
       s.l.intensity = BASE * s.k * fl;
     }
     // flicker

@@ -54,6 +54,15 @@ export function createPlayer(camera, colliders, spawn, settings) {
       let dy = f.yaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       p.yaw += dy * (1 - Math.exp(-8 * dt)); p.pitch += (f.pitch - p.pitch) * (1 - Math.exp(-8 * dt));
       p.shake = Math.max(p.shake, 0.15);
+      if (p.knock) { // hip-bumped across the room
+        const K = p.knock; K.t += dt;
+        const k = Math.min(1, K.t / 0.55), e = 1 - (1 - k) ** 3;
+        const land = Math.max(0, Math.min(1, (K.t - 0.45) / 0.25));
+        camera.position.set(p.x + K.dx * 2.4 * e, p.eye + Math.sin(k * Math.PI) * 0.35 - (p.eye - 0.32) * land, p.z + K.dz * 2.4 * e);
+        camera.rotation.set(-0.15 - 0.6 * land + Math.sin(K.t * 20) * 0.05 * (1 - land), p.yaw + K.spin * e, K.spin * 0.8 * e + 1.2 * land, 'YXZ');
+        arms.group.visible = false;
+        return;
+      }
       camera.position.set(p.x, p.eye, p.z);
       camera.rotation.set(p.pitch + (Math.random() - 0.5) * 0.02, p.yaw + (Math.random() - 0.5) * 0.02, 0, 'YXZ');
       arms.group.visible = false;
@@ -68,7 +77,7 @@ export function createPlayer(camera, colliders, spawn, settings) {
       p.fakeMoved = Math.max(0, p.fakeMoved - dt);
       const br = p.holding ? 0 : Math.sin(performance.now() / 600) * 0.006;
       p.shake = Math.max(0, p.shake - dt);
-      const sh = p.shake * 0.04 + (p.holding ? (1 - p.breath) * 0.006 : 0);
+      const sh = p.shake * 0.04 * (settings.shake === false ? 0 : 1) + (p.holding ? (1 - p.breath) * 0.006 : 0);
       camera.position.set(c.x, c.y + br, c.z);
       camera.rotation.set(c.pitch + p.hp + (Math.random() - 0.5) * sh, c.yaw + p.hy + (Math.random() - 0.5) * sh, 0, 'YXZ');
       camera.fov += (66 - camera.fov) * (1 - Math.exp(-5 * dt)); camera.updateProjectionMatrix();
@@ -116,7 +125,7 @@ export function createPlayer(camera, colliders, spawn, settings) {
     const k = Math.min(1, sp / 2);
     const bobY = Math.abs(Math.sin(p.bob)) * amp * k * 1.4 - amp * k * 0.7, bobX = Math.cos(p.bob) * amp * 0.6 * k;
     p.shake = Math.max(0, p.shake - dt);
-    const sh = p.shake * 0.05;
+    const sh = p.shake * 0.05 * (settings.shake === false ? 0 : 1);
     camera.position.set(p.x + Math.cos(p.yaw) * bobX, p.eye + bobY, p.z - Math.sin(p.yaw) * bobX);
     p.roll += ((-mv.x * 0.025) + (look.x * -0.00015) - p.roll) * (1 - Math.exp(-6 * dt));
     camera.rotation.set(p.pitch * (1 - lb * 0.6) + (Math.random() - 0.5) * sh - lb * 0.06, p.yaw + Math.PI * lb + (Math.random() - 0.5) * sh, p.roll + (Math.random() - 0.5) * sh * 0.5 + lb * 0.05, 'YXZ');

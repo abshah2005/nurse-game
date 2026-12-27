@@ -1,4 +1,4 @@
-// CODE BROWN — Phase 4 test build: tasks, items, anesthesia, escape.
+// CODE BROWN — Phase 5 test build: sound, voice notes, intensity, polish.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLevel, updateDoors, createLightPool, roomAt, cullChunks } from './level.js';
@@ -8,6 +8,9 @@ import { createNurse, AI } from './nurse.js';
 import { SPAWN, NURSE_START, BEDS, PUNCH_CLOCK, DRUG_FRIDGE, WET_SIGNS } from './layout.js';
 import { createItems, ITEMS, USE_KEYS } from './items.js';
 import { createTasks } from './tasks.js';
+import { createAudio } from './audio.js';
+import { createVoices } from './voices.js';
+import { losClear } from './level.js';
 import { buildSpots, spotInReach, NOISE } from './hiding.js';
 import { DIFFICULTY, applyDifficulty } from './difficulty.js';
 import { instanceChar, applyNameTag, blobShadow } from '../render/characters.js';
@@ -23,6 +26,10 @@ const settings = {
   mode: 'normal',
   debug: store.get('codebrown.debug', '0') === '1',
   difficulty: store.get('codebrown.difficulty', 'normal'),
+  volume: (() => { try { return { master: 0.9, music: 0.7, sfx: 0.9, voice: 1, ...JSON.parse(store.get('codebrown.volume', '{}')) }; } catch { return { master: 0.9, music: 0.7, sfx: 0.9, voice: 1 }; } })(),
+  subtitles: store.get('codebrown.subs', '1') === '1',
+  shake: store.get('codebrown.shake', '1') === '1',
+  calm: store.get('codebrown.calm', '0') === '1', // reduce flashing
 };
 if (!DIFFICULTY[settings.difficulty]) settings.difficulty = 'normal';
 applyDifficulty(settings.difficulty);
@@ -67,11 +74,47 @@ const spots = buildSpots(level);
 
 // ---------------------------------------------------------------- noise
 const world = { noises: [], onCatch: (r, s) => caught(r, s), onSpotted: () => { $('eye').classList.add('pop'); setTimeout(() => $('eye').classList.remove('pop'), 600); } };
-function noise(x, z, r, kind) { world.noises.push({ x, z, r, kind }); if (settings.debug) ring(x, z, r); }
+function noise(x, z, r, kind = '') { world.noises.push({ x, z, r, kind }); if (settings.debug) ring(x, z, r); sound(x, z, r, kind); }
+// what you hear for each noise she can hear
+function sound(x, z, r, kind) {
+  if (!audio.ready) return;
+  const pos = [x, 1, z];
+  const [k, sub] = kind.split(':');
+  switch (k) {
+    case 'step': audio.play('step', null, r > 6 ? 'run' : r < 1 ? 'crouch' : 'walk'); break;
+    case 'door': break; // handled by onDoorOpen
+    case 'donut': audio.play('plop', [x, 0.2, z]); break;
+    case 'slip': audio.play('slipSqueak'); break;
+    case 'stumble': audio.play('hipcheck'); break;
+    case 'clock': audio.play('clockPunch', [x, 1.3, z]); break;
+    case 'hide': audio.play(sub === 'locker' ? 'clank' : 'rustle', pos); break;
+    case 'scream': if (voices.play('scream', 'kid', { pos }) !== true) audio.play('kidScream', pos); break;
+    case 'spit': audio.play('plop', [x, 1, z]); break;
+    case 'spill': audio.play('splash', [x, 0.8, z]); break;
+    case 'shock': audio.play('zap', pos); break;
+    case 'bell': audio.play('ding', [x, 1.4, z]); break;
+    case 'splash': audio.play('splash', [x, 0.1, z]); break;
+    case 'thud': audio.play('pssht'); break;
+    case 'gasp': audio.play('gasp'); break;
+  }
+}
 let stepPhase = 0;
 player.onStumble = () => noise(player.x, player.z, 9, 'stumble');
 player.onGasp = () => { noise(player.x, player.z, 6.5, 'gasp'); if (nurse && player.hide) nurse.heardBreath = player.hide; showHint('*GASP*'); };
-level.onDoorOpen = (d, who) => { if (who === player && player.running) noise(d.x, d.z, 7, 'door'); };
+level.onDoorOpen = (d, who) => { audio.play('door', [d.x, 1.2, d.z], !!who.running); if (who === player && player.running) noise(d.x, d.z, 7, 'door'); };
+
+// ---------------------------------------------------------------- Phase 5: audio + voice notes
+const audio = createAudio(settings);
+let subT = 0;
+const voices = createVoices(audio, { onSubtitle: (text, dur) => { if (!settings.subtitles || !text) return; $('subs').innerHTML = `<b>${settings.name.replace(/[<>&]/g, '')}:</b> ${text.replace(/[<>&]/g, '')}`; $('subs').style.opacity = 1; subT = dur + 0.6; } });
+voices.load();
+// her voice line for a moment, with a synthesized fallback when you haven't recorded one
+function say(cat, fallback) {
+  const r = voices.play('voice', cat);
+  if (r === false && fallback) audio.play('grunt', fallback);
+  return r;
+}
+function meme(cat) { voices.play('meme', cat); }
 
 // ---------------------------------------------------------------- Phase 4: items, tasks, shift
 const items = createItems(scene, level);
@@ -84,9 +127,9 @@ const tasks = createTasks({
 });
 tasks.diff = 1;
 world.onSpotted = () => { run.stats.spotted++; $('eye').classList.add('pop'); setTimeout(() => $('eye').classList.remove('pop'), 600); };
-world.onSlip = () => { run.stats.slips++; toast('💥 She SLIPPED! Inject her now!', 2.5); };
-world.onEat = () => toast('🍩 She\u2019s eating the donut…', 2.5);
-world.onWake = () => toast('😡 She\u2019s awake. And ANGRY.', 3);
+world.onSlip = () => { run.stats.slips++; toast('💥 She SLIPPED! Inject her now!', 2.5); audio.play('slipSqueak', [nurse.x, 0.5, nurse.z]); say('slip', 'ow'); meme('slip'); };
+world.onEat = () => { toast('🍩 She\u2019s eating the donut…', 2.5); audio.play('grunt', 'huh'); };
+world.onWake = () => { toast('😡 She\u2019s awake. And ANGRY.', 3); audio.setSnore(false); say('wake', 'shout'); };
 function newRun() {
   strikes = 0;
   run.time = 0; run.punched = false; run.fridge = false;
@@ -110,20 +153,20 @@ function useItem(id) {
     const r = nurse?.inject(player) ?? 'far';
     if (r === 'far') { showHint('Get right behind her!'); return; }
     items.spend('syringe');
-    if (r === 'asleep') { run.stats.injections++; toast(`💉 Night night, ${settings.name}! (30 s)`, 3); noise(nurse.x, nurse.z, 5, 'thud'); }
+    if (r === 'asleep') { run.stats.injections++; toast(`💉 Night night, ${settings.name}! (30 s)`, 3); noise(nurse.x, nurse.z, 5, 'thud'); say('asleep', null); setTimeout(() => audio.setSnore(true), 1500); }
     else {
       // she slaps it out of your hand
       let x = player.x, z = player.z;
       for (let k = 0; k < 20; k++) { const a = Math.random() * Math.PI * 2, d = 2 + Math.random() * 2.5; const tx = player.x + Math.cos(a) * d, tz = player.z + Math.sin(a) * d; if (!level.colliders.some((c) => tx > c.x0 - 0.3 && tx < c.x1 + 0.3 && tz > c.z0 - 0.3 && tz < c.z1 + 0.3)) { x = tx; z = tz; break; } }
       items.addPickup('syringe', x, z, 0, Math.random() * 6);
-      player.shake = 0.5;
+      player.shake = 0.5; audio.play('hipcheck'); say('spotted', 'shout');
       toast('👋 *SLAP!* She knocked the syringe out of your hand!', 3);
     }
   } else if (id === 'donut') {
     items.spend('donut'); run.stats.donuts++;
     items.throwDonut(player, (d) => noise(d.x, d.z, 9, 'donut'));
   } else if (id === 'coffee') {
-    items.spend('coffee'); player.boost = 6; toast('☕ TURBO NURSE (6 s)', 2);
+    items.spend('coffee'); player.boost = 6; toast('☕ TURBO NURSE (6 s)', 2); audio.play('chime');
   } else if (id === 'mop') {
     if (items.mopUses <= 0) return;
     items.mopUses--; if (items.mopUses <= 0) items.inv.mop = 0;
@@ -141,7 +184,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { if (tasks.active) tasks.key(e.code, false); });
 $('inv').addEventListener('click', (e) => { const b = e.target.closest('[data-item]'); if (b) useItem(b.dataset.item); });
 $('taskClose').addEventListener('click', () => input.requestLock());
-tasks.onDone = () => input.requestLock();
+tasks.onDone = () => { input.requestLock(); audio.play('success'); };
 let slipCool = 0;
 
 // what can the player interact with right now?
@@ -155,7 +198,7 @@ function interaction() {
     return { label: t.title, act: () => { if (t.need) items.spend(t.need); tasks.diff = settings.difficulty === 'easy' ? 0.85 : settings.difficulty === 'hard' ? 1.2 : 1; tasks.open(t); if (document.pointerLockElement) document.exitPointerLock(); } };
   }
   const pk = items.inReach(player);
-  if (pk) return { label: `Pick up ${ITEMS[pk.id].icon} ${ITEMS[pk.id].name}`, act: () => { items.take(pk); toast(`${ITEMS[pk.id].icon} ${ITEMS[pk.id].name}: ${ITEMS[pk.id].hint}`, 3.2); } };
+  if (pk) return { label: `Pick up ${ITEMS[pk.id].icon} ${ITEMS[pk.id].name}`, act: () => { items.take(pk); audio.play('chime'); toast(`${ITEMS[pk.id].icon} ${ITEMS[pk.id].name}: ${ITEMS[pk.id].hint}`, 3.2); } };
   if (d(DRUG_FRIDGE.x, DRUG_FRIDGE.z) < 1.5) {
     if (run.fridge) return { label: 'Drug fridge (empty)', act: null };
     if (!items.has('masterKey')) return { label: '🔒 Drug fridge: locked (her master key opens it)', act: null };
@@ -178,7 +221,7 @@ function interaction() {
     return { label: '🚪 LEAVE', act: () => win() };
   }
   const s = spotInReach(spots, player);
-  if (s) return { label: s.label, act: () => { player.enterHide(s); noise(s.x, s.z, NOISE[s.type], 'hide'); nurse?.playerHid(player, s); callBell(); } };
+  if (s) return { label: s.label, act: () => { player.enterHide(s); noise(s.x, s.z, NOISE[s.type], 'hide:' + s.type); nurse?.playerHid(player, s); callBell(); } };
   return null;
 }
 function callBell() {
@@ -190,6 +233,7 @@ function callBell() {
 }
 function win() {
   state = 'won';
+  audio.play('buzz', [44, 1.2, 11.5]); setTimeout(() => { audio.play('win'); meme('win'); }, 700);
   const exit = level.doors.find((q) => q.exit); exit.locked = false; exit.target = -1.45;
   if (document.pointerLockElement) document.exitPointerLock();
   const s = run.stats;
@@ -257,7 +301,7 @@ function timeUp() {
   $('wReason').textContent = 'Didn\u2019t finish the shift before 6 AM ⏰';
 }
 const REASONS_RUN = ['Running in the corridors', 'No running in MY hallways', 'Almost made it 🤡', 'Loitering near the exit', 'Being in the wrong ward at the wrong time'];
-let strikes = 0, caughtT = 0, rings = [];
+let strikes = 0, caughtT = 0, rings = [], caughtKnocked = false;
 function caught(reason, spot) {
   if (state !== 'play') return;
   state = 'caught'; caughtT = 0;
@@ -269,7 +313,9 @@ function caught(reason, spot) {
   const d = Math.hypot(hx, hz) || 1;
   player.x = nurse.x - (hx / d) * 1.05; player.z = nurse.z - (hz / d) * 1.05;
   player.shake = 0.8;
-  $('flash').style.opacity = 1;
+  if (!settings.calm) $('flash').style.opacity = 1;
+  audio.play('boom'); meme('caught'); say('caught', 'shout');
+  player.knock = null; caughtKnocked = false;
   strikes++;
   const near = Math.hypot(player.x - 44, player.z - 11.5) < 8;
   $('wReason').textContent = near ? 'Almost made it 🤡' : reason || REASONS_RUN[Math.floor(Math.random() * REASONS_RUN.length)];
@@ -282,7 +328,7 @@ function caught(reason, spot) {
 function afterWriteup() {
   $('writeup').hidden = true;
   if (strikes >= 3) newRun();
-  player.forceLook = null;
+  player.forceLook = null; player.knock = null;
   player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
   player.stamina = 1; player.breath = 1;
   nurse.reset(NURSE_START.x, NURSE_START.z);
@@ -302,8 +348,10 @@ function setMode(m) {
 
 // ---------------------------------------------------------------- menus
 let playing = false, state = 'play';
+let warmed = false;
 function start() {
   if (state === 'caught') return;
+  audio.unlock(); if (!warmed) { warmed = true; voices.warm(); }
   $('title').hidden = true; $('pause').hidden = true;
   playing = true;
   input.requestLock();
@@ -331,6 +379,20 @@ $('sMode').addEventListener('change', (e) => setMode(e.target.value));
 $('sDebug').checked = settings.debug;
 $('sDebug').addEventListener('change', (e) => { settings.debug = e.target.checked; store.set('codebrown.debug', e.target.checked ? '1' : '0'); if (nurse) nurse.cone.visible = settings.debug; });
 $('wBtn').addEventListener('click', afterWriteup);
+// sound & accessibility settings
+const vol = [['vMaster', 'master'], ['vMusic', 'music'], ['vSfx', 'sfx'], ['vVoice', 'voice']];
+for (const [id, k] of vol) {
+  $(id).value = settings.volume[k];
+  $(id).addEventListener('input', (e) => { settings.volume[k] = +e.target.value; store.set('codebrown.volume', JSON.stringify(settings.volume)); audio.setVolumes(); });
+}
+for (const [id, k, key] of [['sSubs', 'subtitles', 'codebrown.subs'], ['sShake', 'shake', 'codebrown.shake'], ['sCalm', 'calm', 'codebrown.calm']]) {
+  $(id).checked = settings[k];
+  $(id).addEventListener('change', (e) => { settings[k] = e.target.checked; store.set(key, e.target.checked ? '1' : '0'); document.body.classList.toggle('calm', settings.calm); });
+}
+document.body.classList.toggle('calm', settings.calm);
+voices.bindUI($('voiceList'));
+$('voicesBtn').addEventListener('click', () => { audio.unlock(); voices.renderUI($('voiceList')); $('voices').hidden = false; });
+$('voicesClose').addEventListener('click', () => { $('voices').hidden = true; });
 function setDifficulty(k) {
   settings.difficulty = k; store.set('codebrown.difficulty', k);
   const d = applyDifficulty(k);
@@ -347,6 +409,58 @@ setDifficulty(settings.difficulty);
 // ---------------------------------------------------------------- loop
 const timer = new THREE.Timer();
 let fps = 60, t = 0;
+let intensity = 0, nStepDist = 0, nLast = null, nState = '', chaseVoice = 2, idleVoice = 15, beepT = 0, wasStuck = false;
+function updateAudio(dt) {
+  if (!nurse) return;
+  // ---- intensity (0 calm … 1 chase)
+  const d = Math.hypot(nurse.x - player.x, nurse.z - player.z), close = Math.max(0, 1 - d / 16);
+  const st = nurse.state;
+  let danger = ['alert', 'chase', 'catch'].includes(st) ? 0.78 + 0.22 * close
+    : ['search', 'checkGo', 'checking', 'toLast'].includes(st) ? 0.45 + 0.25 * close
+    : ['investigate', 'look', 'waitAway', 'fakeLeave'].includes(st) ? 0.3 + 0.25 * close
+    : ['asleep'].includes(st) ? 0.03 : 0.08 + 0.3 * close * close;
+  if (nurse.enraged > 0) danger = Math.min(1, danger + 0.15);
+  if (state !== 'play') danger = st === 'catch' ? 1 : 0.1;
+  intensity += (danger - intensity) * (1 - Math.exp(-(danger > intensity ? 4 : 0.8) * dt));
+  if (!audio.ready) return;
+  const camPos = camera.position;
+  audio.updateListener(camera, nurse, losClear(level.sight, camPos.x, camPos.z, nurse.x, nurse.z, 1, 0.2));
+  audio.update(dt, playing || state !== 'play' ? intensity : 0.05);
+  // ---- her footsteps (heavy stomps + clog squeaks), screen shake when she's close
+  if (nLast) nStepDist += Math.hypot(nurse.x - nLast.x, nurse.z - nLast.z);
+  nLast = { x: nurse.x, z: nurse.z };
+  const stride = nurse.running ? 1.05 : 0.72;
+  if (nStepDist > stride) {
+    nStepDist = 0;
+    audio.play('stomp', nurse.running ? 1.3 : 0.8, Math.random() < 0.5);
+    if (settings.shake && d < 7 && !player.hide) player.shake = Math.max(player.shake, (1 - d / 7) * (nurse.running ? 0.22 : 0.08));
+  }
+  // ---- her voice on state changes
+  if (st !== nState) {
+    if (st === 'alert') { say('spotted', 'shout'); meme('spotted'); if (playing) flashRun(); }
+    else if ((st === 'toLast' || st === 'search') && nState === 'chase') say('lost', 'huh');
+    else if ((st === 'search' || st === 'fakeLeave') && nState !== 'chase') say('search', 'grumble');
+    nState = st;
+  }
+  if (nurse.stuck > 0 && !wasStuck) { audio.play('boing'); say('stuck', 'ow'); }
+  wasStuck = nurse.stuck > 0;
+  if (st === 'chase') { if ((chaseVoice -= dt) <= 0) { chaseVoice = 3 + Math.random() * 3; if (say('chase', null) === false && Math.random() < 0.5) audio.play('grunt', 'shout'); } }
+  else chaseVoice = 1.2;
+  if (st === 'patrol' || st === 'idle') { if ((idleVoice -= dt) <= 0) { idleVoice = 18 + Math.random() * 22; if (d < 14) say('idle', 'grumble'); } }
+  // ---- heart monitors: steady beeps, Frank flatlining until you shock him
+  beepT -= dt;
+  if (beepT <= 0) {
+    beepT = 0.85;
+    const frank = tasks.list.find((q) => q.id === 'frank');
+    for (const b of BEDS) {
+      if (Math.hypot(b.x - player.x, b.z - player.z) > 12) continue;
+      if (b.patient === 'frank' && !frank.done) audio.play('beep', [b.x - 1.2, 1.3, b.z], 1000, 0.86, 0.04);
+      else if (b.patient === 'bob' || b.patient === 'frank') audio.play('beep', [b.x - 1, 1.3, b.z], 1000, 0.07, 0.035);
+    }
+  }
+}
+function flashRun() { const r = $('runFlash'); r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); audio.play('run'); }
+
 function loop() {
   requestAnimationFrame(loop);
   timer.update();
@@ -358,7 +472,7 @@ function loop() {
     // interact
     const it = interaction();
     if (input.action) {
-      if (player.hide) { const s = player.hide; player.exitHide(); input.crouch = false; noise(player.x, player.z, NOISE[s.type], 'hide'); }
+      if (player.hide) { const s = player.hide; player.exitHide(); input.crouch = false; noise(player.x, player.z, NOISE[s.type], 'hide:' + s.type); }
       else if (it?.act) it.act();
     }
     run.time += dt;
@@ -385,7 +499,15 @@ function loop() {
     player.update(dt, input);
     nurse?.update(dt, t, player);
     if (caughtT > 0.5) $('flash').style.opacity = 0;
-    if (caughtT > 1.7 && $('writeup').hidden) { $('writeup').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
+    if (caughtT > 0.75 && !caughtKnocked) { // THE HIP BUMP
+      caughtKnocked = true;
+      nurse.catchAnim = 'hipcheck';
+      const hx = player.x - nurse.x, hz = player.z - nurse.z, l = Math.hypot(hx, hz) || 1;
+      player.knock = { t: 0, dx: hx / l, dz: hz / l, spin: (Math.random() < 0.5 ? -1 : 1) * 2.2 };
+      audio.play('hipcheck'); if (voices.play('scream', 'player') !== true) audio.play('playerScream');
+      player.shake = settings.shake ? 1 : 0;
+    }
+    if (caughtT > 2.5 && $('writeup').hidden) { $('writeup').hidden = false; audio.play('stamp'); if (document.pointerLockElement) document.exitPointerLock(); }
   } else {
     // idle camera behind the menus
     player.update(0, { consumeLook: () => ({ x: 0, y: 0 }), move: { x: 0, y: 0 }, lookBack: false });
@@ -394,7 +516,8 @@ function loop() {
   const agents = player.hide ? [] : [player];
   if (nurse) agents.push(nurse);
   updateDoors(level, agents, dt);
-  updateLights(camera, dt, t);
+  updateLights(camera, dt, t, nurse && !settings.calm ? { x: nurse.x, z: nurse.z, k: intensity } : null);
+  updateAudio(dt);
   cullChunks(level, player.hide ? player.hide.cam.x : player.x, player.hide ? player.hide.cam.z : player.z, 22);
   for (const a of actors) {
     const d = a.nurse ? 0 : Math.hypot(a.x - player.x, a.z - player.z);
@@ -428,7 +551,19 @@ function loop() {
     if ($('inv').dataset.h !== html) { $('inv').innerHTML = html; $('inv').dataset.h = html; }
   }
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
-  $('rage').style.opacity = nurse && nurse.enraged > 0 ? 0.5 + 0.3 * Math.sin(t * 6) : 0;
+  $('rage').style.opacity = nurse && nurse.enraged > 0 ? (settings.calm ? 0.4 : 0.5 + 0.3 * Math.sin(t * 6)) : 0;
+  if (subT > 0 && (subT -= dt) <= 0) $('subs').style.opacity = 0;
+  // intensity: vignette + her face meter
+  $('danger').style.opacity = Math.max(0, (intensity - 0.3) * 0.85) * (settings.calm ? 0.6 : 0.85 + 0.15 * Math.sin(t * (4 + intensity * 6)));
+  if (nurse) {
+    const dN = Math.hypot(nurse.x - player.x, nurse.z - player.z);
+    const near = Math.max(0, 1 - dN / 22);
+    const f = $('face');
+    f.style.setProperty('--k', near.toFixed(3));
+    f.style.setProperty('--r', Math.min(1, intensity * 1.2).toFixed(3));
+    f.classList.toggle('shake', dN < 8 && !settings.calm && nurse.state !== 'asleep');
+    f.classList.toggle('zz', nurse.state === 'asleep');
+  }
   $('zzz').textContent = nurse && nurse.state === 'asleep' ? `💤 ${Math.ceil(nurse.timer)}s` : '';
   // hiding overlay + breath
   const hfx = $('hideFx');
@@ -467,4 +602,4 @@ loadCharacters().then(() => {
   $('startBtn').disabled = false;
   $('startBtn').textContent = isTouch ? '▶ Start' : '▶ Click to start';
 }).catch((e) => { $('loadtxt').textContent = 'Could not load the characters: ' + e.message; });
-window.__game = { player, level, camera, scene, renderer, setMode, start, pause, nurse: () => nurse, settings, spots, world, noise, input, items, tasks, run, useItem, interaction, newRun, ready: () => !!nurse, state: () => state, strikes: () => strikes };
+window.__game = { audio, voices, intensity: () => intensity, player, level, camera, scene, renderer, setMode, start, pause, nurse: () => nurse, settings, spots, world, noise, input, items, tasks, run, useItem, interaction, newRun, ready: () => !!nurse, state: () => state, strikes: () => strikes };

@@ -12,8 +12,8 @@ punch your timesheet and get out before 6 AM.
 | 1 | **3D models of every entity**, reviewed and improved in a model gallery (`gallery.html`) | ✅ first pass |
 | 2 | Hospital map and first-person movement (run, crouch, look back) (`index.html`) | ✅ test build |
 | 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | ✅ test build + difficulty |
-| 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | 🚧 test build |
-| 5 | Intensity system, sounds, voice-note system, settings, polish, mobile controls | — |
+| 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | ✅ test build |
+| 5 | Intensity system, sounds, voice-note system, settings, polish, mobile controls | 🚧 test build |
 
 ## The map (Phase 2)
 One hospital floor, 44 × 27 m, built in code from `src/game/layout.js`:
@@ -152,6 +152,17 @@ Drop files into `sounds/voice/<category>/` (mp3/wav/ogg, any number per category
 - Cooldowns so lines never overlap, and the same line isn't repeated twice in a row.
 - **Subtitles** optional (the filename becomes the subtitle, e.g. `oye-ruk-ja.mp3` → "Oye ruk ja!").
 - If a category is empty, it falls back to a synthesized grunt.
+
+## Phase 5 implementation notes
+- `src/game/audio.js`: Web Audio. All SFX are synthesized; her bus is a 3D (HRTF) panner that follows her and is low-pass
+  filtered when a wall is between you (you hear her stomping *behind* walls). Music = ambient drone + tension cluster +
+  pulse + 150 bpm chase drums/bass, mixed by the intensity value. Heartbeat speeds up with intensity.
+- `src/game/voices.js`: bundled clips from `sounds/manifest.json` + your uploads (pause → 🎙️ Voice notes, stored in
+  IndexedDB). Random pick, no immediate repeats, per-category cooldowns, subtitles from file names, synth fallbacks.
+- Intensity drives: music layers, heartbeat, red vignette, her face meter (grows/reddens/shakes with distance, even
+  through walls), lights flickering around her, camera shake on her stomps, "RUN!" flash when she spots you.
+- Caught: she grabs you, then **hip-bumps** you across the room (camera tumble), boom, scream, write-up.
+- Settings: volumes (master/music/SFX/voice), subtitles, screen shake, reduce flashing.
 
 ## Sounds made in code (no files needed)
 Her stomps and clog squeaks, your sneaker squeaks, heartbeat, hip-stuck boing, hip-check thud,

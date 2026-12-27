@@ -157,7 +157,7 @@ export function createNurse(model, anim, level, opts) {
     n.player = p;
     n.stuckCool = Math.max(0, n.stuckCool - dt);
     if (n.mode === 'frozen') { n.speed = 0; anim.play('idle'); place(); return; }
-    if (n.state === 'catch') { face(p.x, p.z, dt, 8); anim.play('grab', 0.15); place(); return; }
+    if (n.state === 'catch') { face(p.x, p.z, dt, 8); anim.play(n.catchAnim || 'grab', 0.15); place(); return; }
     n.slipCool = Math.max(0, n.slipCool - dt);
     n.enraged = Math.max(0, n.enraged - dt);
     if (n.state === 'asleep') {
@@ -351,7 +351,7 @@ export function createNurse(model, anim, level, opts) {
     if (seen) n.knownSpot = spot;
   };
   n.setMode = (m) => { n.mode = m; if (m === 'chase') { setState('alert', 0.5); } else if (n.state === 'chase' || n.state === 'alert') setState('patrol'); };
-  n.reset = (x, z) => { n.x = x; n.z = z; n.speed = 0; n.stuck = 0; n.susp = 0; n.enraged = 0; n.slipCool = 0; n.knownSpot = null; n.heardBreath = null; n.returned = false; n.checks = []; setState('patrol'); place(); };
+  n.reset = (x, z) => { n.catchAnim = null; n.x = x; n.z = z; n.speed = 0; n.stuck = 0; n.susp = 0; n.enraged = 0; n.slipCool = 0; n.knownSpot = null; n.heardBreath = null; n.returned = false; n.checks = []; setState('patrol'); place(); };
   n.setState = setState;
   n.canSee = canSee;
   place();
