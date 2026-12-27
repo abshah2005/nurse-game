@@ -1,0 +1,24 @@
+{
+  "name": "code-brown",
+  "version": "1.0.0",
+  "description": "CODE BROWN: Night Shift — hospital hide-and-run comedy game (Phase 1: 3D models)",
+  "scripts": {
+    "bake": "node tools/bake-characters.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abshah2005/nurse-game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/abshah2005/nurse-game/issues"
+  },
+  "homepage": "https://github.com/abshah2005/nurse-game#readme",
+  "dependencies": {
+    "meshoptimizer": "^1.3.0",
+    "three": "0.187.0"
+  },
+  "type": "module"
+}

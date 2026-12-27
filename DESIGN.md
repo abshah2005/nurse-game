@@ -1,0 +1,170 @@
+# CODE BROWN: Night Shift — Game Design
+
+A first-person hide-and-run comedy horror game set in a hospital. You're an intern
+nurse on the night shift. The **Head Nurse** (default name **Gertrude**, which you can
+rename in Settings) patrols the floor. Treat your patients, find the keycard,
+punch your timesheet and get out before 6 AM.
+
+## Build phases
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | **3D models of every entity**, reviewed and improved in a model gallery | 🚧 in progress |
+| 2 | Hospital map and first-person movement (run, crouch, look back) | — |
+| 3 | Head Nurse AI: patrol, hearing, sight, chase, hiding checks, getting stuck in doorways | — |
+| 4 | Patient tasks, items (anesthesia, donut, mop, coffee, keycard), win/lose | — |
+| 5 | Intensity system, sounds, voice-note system, settings, polish, mobile controls | — |
+
+## Core loop (one run ≈ 8–12 min)
+1. The whiteboard lists 5 patients and what each one needs.
+2. Each task is a 5–15 s minigame, and every task makes **noise**.
+3. The Head Nurse hunts **by sound**. If she sees you, she **chases** you.
+4. Find the **keycard**, punch the **timesheet**, leave by the **staff exit**.
+5. Caught = **write-up**. Three write-ups = fired (game over screen is a printed write-up form).
+
+## Player controls
+| Action | Desktop | Phone |
+|---|---|---|
+| Move | WASD | left thumbstick |
+| Look | mouse | drag right side |
+| Run | Shift | double-tap the stick / run button |
+| Crouch | C / Ctrl | crouch button |
+| **Look behind** | hold **Q** (or right mouse) | hold the 👀 button |
+| Interact / hide / use item | E / click | action button |
+| Hold breath (while hiding) | hold Space | hold the 🫁 button |
+
+### Look behind (new)
+- While held, the camera swings 180° quickly (~0.18 s ease) but you **keep running forward**.
+- Movement stays forward-relative, so you can run and watch her at the same time.
+- When she's chasing you'll see her full run animation: hips swinging, arms pumping,
+  clipboard waving, mouth shouting. Her **voice notes** play spatially from her position.
+- A slight motion blur and FOV punch during the swing. Running into things while looking
+  back makes you stumble (ragebait).
+
+### Hiding (expanded)
+Hiding spots, each with a different risk:
+| Spot | Notes |
+|---|---|
+| Locker | Classic. She can open it if she **saw** you go in. |
+| Under a bed | Crouch to enter. Safe unless she walks around the bed twice. |
+| Laundry cart | Can be pushed around while you're inside (slow). |
+| Privacy curtain | Weak: she notices if you breathe. |
+| **Fake patient** (empty bed + sheet) | Hold perfectly still while she inspects you. Moving the mouse moves the sheet. |
+
+- **Hold breath** when she's within ~4 m: a breath meter drains, and if it runs out you
+  gasp loudly. Heartbeat audio and camera tremble get stronger as she gets closer.
+- If she's suspicious she pauses outside your spot, mutters a voice note and **pretends to leave**.
+
+## The Head Nurse
+- Stout, 60-something, **enormous hips**, grey bun, cat-eye glasses on a chain, nurse cap,
+  cardigan over her uniform, clipboard, squeaky orthopedic clogs, **name tag showing the
+  name you set**.
+- **Wiggle-o-meter:** the faster she moves, the harder her hips swing (jiggle physics).
+- **Stuck in narrow gaps:** her hips wedge in narrow doorways/gaps for ~3 s (wiggling, boing
+  sound) and then she pops through even angrier. Learning those routes is the skill.
+- **Hip check:** she bumps doors open and knocks carts and wheelchairs over.
+- **Catch:** she grabs you, spins you round and hip-bumps you across the room
+  (ragdoll), then the write-up screen appears.
+
+### AI states
+`PATROL → INVESTIGATE (heard noise) → SEARCH → CHASE → (LOST YOU → SEARCH)`
+plus `STUCK`, `SLIPPED`, `DISTRACTED (donut)`, `ASLEEP (anesthesia)`, `ENRAGED`.
+
+## 💉 Anesthesia injection (new)
+- **One syringe per run**, spawned at a random place (med cabinet, crash cart, her office desk...).
+  A second one exists in a locked drug fridge (needs a task to open).
+- To use it you must reach her **from behind**, or while she's **stuck in a doorway**
+  or **slipped on the mop puddle**. Big satisfying combo.
+- Injecting from the front: she slaps it out of your hand (it flies away, you have to find it again).
+- Effect: she wobbles, yawns and collapses snoring for **30 s** (Zzz bubbles, snores).
+  A countdown ring shows over her head.
+- When she wakes she is **ENRAGED** for 20 s: faster, louder, and the lights flicker.
+- Optional: while she's asleep you can grab her **master key** from her cardigan pocket (shortcut).
+
+## 🚨 Intensity / urgency system (new)
+A single `danger` value (0 to 1) from her distance, line of sight and AI state drives everything:
+| Layer | Calm | Suspicious | Hunting | CHASE |
+|---|---|---|---|---|
+| Music | ambient hum | low pulse | tense loop | full chase loop + percussion |
+| Heartbeat | off | slow | fast | pounding |
+| Screen | normal | slight vignette | red pulsing edges | red edges + shake on each of her stomps + chromatic aberration |
+| Lights | normal | — | flicker near her | strong flicker in her corridor |
+| HUD | — | 👂 icon | her face icon growing | her face icon huge + "RUN!" flash |
+| Footsteps | — | distant thuds | louder | floor-shaking stomps |
+- **Proximity meter**: a small face of her in a corner. It gets bigger and redder and
+  shakes as she gets closer, even through walls, so you always feel her coming.
+- Wake-up from anesthesia and "she pretends to leave" spike the intensity on purpose.
+
+## 🎙️ Voice-note system (new)
+The Head Nurse's voice lines are **your own recordings** (Urdu/Hindi, e.g. *"oye ruk!"*,
+*"haye ye wo"*...). The game picks a random line from a category at the right moment.
+
+Drop files into `sounds/voice/<category>/` (mp3/wav/ogg, any number per category):
+
+| Category folder | When it plays | Example line ideas |
+|---|---|---|
+| `spotted` | the moment she sees you | "OYE!", "oye ruk!" |
+| `chase` | every 3–6 s while chasing | "oye ruk ja!", "haye ye wo!", "bhaag kahan rahi ho?!" |
+| `lost` | she lost you | "kahan gayi...", "mil jao gi tum" |
+| `search` | searching or pretending to leave | humming, "hmmm...", "main jaanti hoon tum yahin ho" |
+| `stuck` | wedged in a doorway | "haye meri kamar!", "uff!" |
+| `slip` | slipped on the mop | "haaaye!" |
+| `asleep` | anesthesia hits, then snoring | yawns, snore |
+| `wake` | wakes up ENRAGED | "ab dekhna!" |
+| `caught` | she catches you | "pakar liya!" |
+| `idle` | random muttering on patrol | grumbling, tutting |
+
+- Played as **3D positional audio** from her mouth (louder and clearer when you look back at her).
+- Cooldowns so lines never overlap, and the same line isn't repeated twice in a row.
+- **Subtitles** optional (the filename becomes the subtitle, e.g. `oye-ruk-ja.mp3` → "Oye ruk ja!").
+- If a category is empty, it falls back to a synthesized grunt.
+
+## Sounds made in code (no files needed)
+Her stomps and clog squeaks, your sneaker squeaks, heartbeat, hip-stuck boing, hip-check thud,
+cart crash, doors and lockers, keycard beep, heart monitor and flatline, call bell, fluorescent hum,
+UI clicks, pickups, task success/fail, alarm, syringe *pssht*, snoring fallback, ambient and chase music loops.
+
+## Sounds you supply (optional, drop-in)
+`sounds/meme/` stingers (vine boom, bruh, airhorn, fart, record scratch, error sound...),
+`sounds/scream/` (player caught, screaming kid). Any missing file falls back to synth.
+
+## ⚙️ Settings (new)
+Saved in the browser:
+- **Head Nurse name** (default "Gertrude"). Used on her name tag (3D texture), subtitles, HUD,
+  the write-up form ("Written up by: Head Nurse ___") and the intro text.
+- Master / music / SFX / voice volume
+- Look sensitivity, invert Y
+- Difficulty: *Rage but winnable* (default) / *Pure rage*
+- Subtitles on/off, screen shake on/off, flashing-lights reduction
+
+## Patients and tasks
+| Patient | Task | Noise |
+|---|---|---|
+| Grandpa (Bed 2) | Pill sorting; he spits out the wrong ones | low |
+| Screaming Kid | Calm them before the screaming brings her | very high |
+| Bedpan Bob | Bedpan swap | medium + smell cloud |
+| IV Lady | Hang the IV bag without tangling the line | low |
+| Flatline Frank | Defibrillator timing QTE, CLEAR! | huge |
+
+## Items
+Anesthesia syringe, donut (throw to distract), mop (wet patch, she slips), coffee (5 s speed),
+keycard (random spawn), master key (from her pocket while asleep).
+
+## Ragebait list
+Call bells ringing while you hide; keycard sometimes in her office; wet-floor slips; fake leave;
+fake-safe staff lounge (she comes for a vending machine snack); one-step-from-exit catches with
+the write-up reason *"Almost made it 🤡"*; stumbling while looking back.
+
+## Art direction
+Stylized-realistic, "claymation/animated film" look: smooth sculpted forms, physically based
+materials (fabric sheen, skin, steel, tile), soft shadows, ambient occlusion, cold blue-green
+night lighting with flickering fluorescents.
+
+### Model pipeline (Phase 1)
+- **Characters** are sculpted as signed distance fields (smoothly blended ellipsoids/capsules), meshed,
+  simplified with meshoptimizer, given baked ambient occlusion and auto skin weights, rigged and
+  exported to `.glb` (`tools/bake-characters.mjs` → `assets/models/*.glb`).
+  Clothes are separate shells, so hems and collars have real edges.
+- **Animations** are procedural (in code) so speed and wiggle intensity can be driven by gameplay;
+  the hips, belly and bust have spring-driven jiggle bones.
+- **Props and items** are built in code from smooth primitives (`src/models/props.js`).

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>dev viewer</title>
+<style>html,body{margin:0;height:100%;background:#1b2430}canvas{width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createStage, enableShadows } from '../src/render/stage.js';
+const q = new URLSearchParams(location.search);
+const st = createStage(document.getElementById('c'), { preserve: true });
+st.resize();
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 64), new THREE.MeshStandardMaterial({ color: '#6c7a80', roughness: 0.8 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; st.scene.add(floor);
+st.scene.background = new THREE.Color('#26313d');
+const gltf = await new GLTFLoader().loadAsync('../assets/models/' + (q.get('m') || 'matron') + '.glb');
+const model = gltf.scene; enableShadows(model); st.scene.add(model);
+if (q.get('only')) { const keep = q.get('only').split(','); model.traverse((o) => { if (o.isSkinnedMesh) o.visible = keep.includes(o.name); }); }
+if (q.get('hide')) { const h = q.get('hide').split(','); model.traverse((o) => { if (h.includes(o.name)) o.visible = false; }); }
+let anim = null;
+if (q.get('anim')) { const m = await import('../src/anim/humanoid-anim.js'); anim = m.createAnimator(model, q.get('kind') || 'matron'); }
+window.__model = model;
+window.__view = ({ az = 0, el = 8, dist = 4.2, ty = 0.85, tx = 0, fov = 30, clip, t = 0 } = {}) => {
+  st.camera.fov = fov; st.camera.updateProjectionMatrix();
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  st.camera.position.set(tx + Math.sin(a) * Math.cos(e) * dist, ty + Math.sin(e) * dist, Math.cos(a) * Math.cos(e) * dist);
+  st.camera.lookAt(tx, ty, 0);
+  if (anim) { anim.play(clip || 'idle'); for (let i = 0; i < 60; i++) anim.update(1 / 60, t - 1 + i / 60); }
+  st.renderer.render(st.scene, st.camera);
+};
+window.__ready = true;
+</script></body></html>
