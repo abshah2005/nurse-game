@@ -130,6 +130,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
     <p>The Head Nurse is on patrol and now she <b>sees and hears you</b>. Running is loud, crouching is quiet. If the eye at the top fills up, she's spotted you: <b>RUN</b>, look behind you, lure her through the orange <b>STAFF ONLY</b> doors (her hips get stuck), break line of sight and <b>hide</b> in a locker, under a bed, in a laundry cart, behind a curtain or in an empty bed. Hold your breath when she's close. Three write-ups and you're fired.</p>
     <div id="loadbar"><i></i></div>
     <div id="loadtxt">Loading…</div>
+    <div class="settings" style="max-width:420px">
+      <label for="tDiff">Difficulty</label><select id="tDiff"></select>
+      <span></span><span id="diffDesc" style="font-size:13px;color:var(--mute)"></span>
+    </div>
     <div class="btns">
       <button class="btn primary" id="startBtn" disabled>Loading…</button>
       <a class="btn" href="gallery.html">Model gallery</a>
@@ -161,6 +165,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
     <h1 style="font-size:44px">PAUSED</h1>
     <div class="settings">
       <label for="sName">Head Nurse name</label><input type="text" id="sName" maxlength="18">
+      <label for="sDiff">Difficulty</label><select id="sDiff"></select>
       <label for="sMode">Head Nurse</label>
       <select id="sMode"><option value="normal">Normal (sees &amp; hears you)</option><option value="chase">Chase test (always knows where you are)</option><option value="frozen">Frozen (stands still)</option></select>
       <label for="sDebug">Show her vision &amp; noise rings</label><input type="checkbox" id="sDebug">

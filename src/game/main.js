@@ -7,6 +7,7 @@ import { createPlayer } from './player.js';
 import { createNurse, AI } from './nurse.js';
 import { SPAWN, NURSE_START, BEDS } from './layout.js';
 import { buildSpots, spotInReach, NOISE } from './hiding.js';
+import { DIFFICULTY, applyDifficulty } from './difficulty.js';
 import { instanceChar, applyNameTag, blobShadow } from '../render/characters.js';
 import { createAnimator } from '../anim/humanoid-anim.js';
 import { canvasTex } from '../models/props.js';
@@ -19,7 +20,11 @@ const settings = {
   invertY: store.get('codebrown.invertY', '0') === '1',
   mode: 'normal',
   debug: store.get('codebrown.debug', '0') === '1',
+  difficulty: store.get('codebrown.difficulty', 'normal'),
 };
+if (!DIFFICULTY[settings.difficulty]) settings.difficulty = 'normal';
+applyDifficulty(settings.difficulty);
+window.__AI = AI;
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) { document.body.classList.add('touch'); $('keysDesk').hidden = true; $('keysTouch').hidden = false; }
 
@@ -188,6 +193,18 @@ $('sMode').addEventListener('change', (e) => setMode(e.target.value));
 $('sDebug').checked = settings.debug;
 $('sDebug').addEventListener('change', (e) => { settings.debug = e.target.checked; store.set('codebrown.debug', e.target.checked ? '1' : '0'); if (nurse) nurse.cone.visible = settings.debug; });
 $('wBtn').addEventListener('click', afterWriteup);
+function setDifficulty(k) {
+  settings.difficulty = k; store.set('codebrown.difficulty', k);
+  const d = applyDifficulty(k);
+  for (const id of ['sDiff', 'tDiff']) $(id).value = k;
+  $('diffDesc').textContent = d.desc;
+  if (nurse?.cone) nurse.cone.scale.setScalar(AI.range);
+}
+for (const id of ['sDiff', 'tDiff']) {
+  $(id).innerHTML = Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}">${d.label}</option>`).join('');
+  $(id).addEventListener('change', (e) => setDifficulty(e.target.value));
+}
+setDifficulty(settings.difficulty);
 
 // ---------------------------------------------------------------- loop
 const timer = new THREE.Timer();

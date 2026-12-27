@@ -12,6 +12,8 @@ export const AI = {
   range: 15, rangeCrouch: 8, darkMul: 0.7, nearSense: 1.3,
   speed: { patrol: 1.35, investigate: 1.9, search: 1.8, toLast: 3.4, chase: 4.3, leave: 1.6 },
   catchDist: 0.9, loseTime: 3.2, eye: 1.5,
+  // difficulty knobs (set by difficulty.js)
+  spotMul: 1, hearMul: 1, findMul: 1, checks: 3, fakeLeave: 0.45, stuckMul: 1, breathBonus: 0.3, searchRadius: 7, intuition: 0.12, alertTime: 0.85,
 };
 const DARK = new Set(['wardA', 'icu']);
 const LABELS = {
@@ -56,7 +58,7 @@ export function createNurse(model, anim, level, opts) {
     collideCircle(walls, n, 0.22);
     // narrow door: her hips!
     if (navCellType(level.nav, n.x, n.z) === 2 && n.stuckCool <= 0) {
-      n.stuck = n.speed > 2.5 ? 2.4 : 1.7;
+      n.stuck = (n.speed > 2.5 ? 2.4 : 1.7) * AI.stuckMul;
       const d = level.doors.filter((q) => q.narrow).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z))[0];
       if (d) { n.x = d.x; n.z = d.z; n.yaw = d.a === 'h' ? (Math.cos(n.yaw) >= 0 ? 0 : Math.PI) : (Math.sin(n.yaw) >= 0 ? Math.PI / 2 : -Math.PI / 2); }
       n.onStuck?.(d);
@@ -93,7 +95,7 @@ export function createNurse(model, anim, level, opts) {
     let best = null;
     for (const e of world.noises) {
       const d = Math.hypot(e.x - n.x, e.z - n.z);
-      const r = losClear(level.sight, n.x, n.z, e.x, e.z, 1, 0.3) ? e.r : e.r * 0.55;
+      const r = (losClear(level.sight, n.x, n.z, e.x, e.z, 1, 0.3) ? e.r : e.r * 0.55) * AI.hearMul;
       if (d <= r && (!best || e.r > best.r)) best = e;
     }
     return best;
@@ -107,12 +109,15 @@ export function createNurse(model, anim, level, opts) {
     for (const [p, i] of opts2) { r -= p[2]; if (r <= 0) { n.poi = i; return p; } }
     return opts2[0][0];
   }
-  function startSearch(x, z, maxChecks = 3) {
+  function startSearch(x, z, maxChecks = AI.checks) {
     setState('search', 2.2);
     n.searchAt = { x, z };
     n.checked = new Set();
-    const near = spots.filter((s) => Math.hypot(s.x - x, s.z - z) < 7).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+    const near = spots.filter((s) => Math.hypot(s.x - x, s.z - z) < AI.searchRadius).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
     n.checks = near.slice(0, maxChecks);
+    // "how did she KNOW?!" — sometimes she just goes for your spot
+    const ps = n.player?.hide;
+    if (ps && !n.checks.includes(ps) && Math.hypot(ps.x - x, ps.z - z) < 14 && Math.random() < AI.intuition) n.checks.splice(Math.min(1, n.checks.length), 0, ps);
     for (const pri of [n.heardBreath, n.knownSpot]) if (pri) { n.checks = [pri, ...n.checks.filter((s) => s !== pri)]; }
   }
   function nextCheck() {
@@ -121,7 +126,7 @@ export function createNurse(model, anim, level, opts) {
     const s = n.checks.shift();
     if (s) (n.checked ||= new Set()).add(s);
     if (!s) {
-      if (!n.returned && Math.random() < 0.45) { // pretend to leave, then come back (ragebait)
+      if (!n.returned && Math.random() < AI.fakeLeave) { // pretend to leave, then come back (ragebait)
         const far = POIS.filter((p) => { const d = Math.hypot(p[0] - n.x, p[1] - n.z); return d > 5 && d < 12; });
         const p = far[Math.floor(Math.random() * far.length)];
         if (p && goTo(p[0], p[1])) { n.state = 'fakeLeave'; return; }
@@ -142,6 +147,7 @@ export function createNurse(model, anim, level, opts) {
 
   // ---------------------------------------------------------- update
   n.update = (dt, t, p) => {
+    n.player = p;
     n.stuckCool = Math.max(0, n.stuckCool - dt);
     if (n.mode === 'frozen') { n.speed = 0; anim.play('idle'); place(); return; }
     if (n.state === 'catch') { face(p.x, p.z, dt, 8); anim.play('grab', 0.15); place(); return; }
@@ -166,7 +172,7 @@ export function createNurse(model, anim, level, opts) {
       const room = roomAt(p.x, p.z);
       const range = (p.crouch ? AI.rangeCrouch : AI.range) * (room && DARK.has(room.id) ? AI.darkMul : 1);
       const close = Math.max(0, 1 - d / range);
-      let rate = 0.35 + 1.7 * close * close;
+      let rate = (0.35 + 1.7 * close * close) * AI.spotMul;
       if (p.running) rate *= 1.6;
       if (p.crouch) rate *= 0.6;
       if (d < 2.6 || n.state === 'search' || n.state === 'checking') rate *= 3;
@@ -178,7 +184,7 @@ export function createNurse(model, anim, level, opts) {
 
     const calm = ['patrol', 'idle', 'investigate', 'look', 'search', 'checkGo', 'checking', 'fakeLeave', 'waitAway', 'toLast'];
     if (calm.includes(n.state)) {
-      if (n.susp >= 1 || n.mode === 'chase') { setState('alert', n.mode === 'chase' ? 0.5 : 0.85); n.alertedAt = t; world.onSpotted?.(); }
+      if (n.susp >= 1 || n.mode === 'chase') { setState('alert', n.mode === 'chase' ? 0.5 : AI.alertTime); n.alertedAt = t; world.onSpotted?.(); }
       else if (sees && n.susp > 0.35 && !['investigate', 'checking'].includes(n.state)) { setState('investigate'); goTo(p.x, p.z); n.invAt = { x: p.x, z: p.z }; }
       else if (heard && ['patrol', 'idle', 'look', 'fakeLeave', 'waitAway', 'search'].includes(n.state)) { setState('investigate'); goTo(heard.x, heard.z); n.invAt = { x: heard.x, z: heard.z }; n.susp = Math.max(n.susp, 0.3); }
     }
@@ -228,7 +234,7 @@ export function createNurse(model, anim, level, opts) {
         break;
       }
       case 'toLast': {
-        if (move(dt, n.returned ? AI.speed.search : AI.speed.toLast, 5)) startSearch(n.x, n.z, n.returned ? 1 : 3);
+        if (move(dt, n.returned ? AI.speed.search : AI.speed.toLast, 5)) startSearch(n.x, n.z, n.returned ? 1 : AI.checks);
         walkSpeed = AI.speed.search;
         break;
       }
@@ -249,10 +255,10 @@ export function createNurse(model, anim, level, opts) {
         n.timer -= dt; n.speed = 0;
         if (n.timer <= 0) {
           if (p.hide === s) {
-            let chance = FIND_CHANCE[s.type];
+            let chance = FIND_CHANCE[s.type] * AI.findMul;
             if (s.type === 'fake' && p.fakeMoved > 0) chance = 1;
             if (p.holding) chance *= 0.4;
-            if (n.heardBreath === s) chance += 0.3;
+            if (n.heardBreath === s) chance += AI.breathBonus;
             if (n.knownSpot === s) chance = 1;
             if (Math.random() < chance) { catchPlayer(REASON[s.type], s); break; }
           }

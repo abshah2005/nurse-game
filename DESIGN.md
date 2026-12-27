@@ -168,8 +168,35 @@ Saved in the browser:
   the write-up form ("Written up by: Head Nurse ___") and the intro text.
 - Master / music / SFX / voice volume
 - Look sensitivity, invert Y
-- Difficulty: *Rage but winnable* (default) / *Pure rage*
+- Difficulty: *Chill shift* / *Rage but winnable* (default) / *Pure rage*
 - Subtitles on/off, screen shake on/off, flashing-lights reduction
+
+## ⚖️ Difficulty (balanced with a bot)
+Presets live in `src/game/difficulty.js`. `tools/dev/balance.mjs` runs a bot through the real player and AI code
+at a fixed timestep: **chase** (she has just spotted you 6–9 m away, survive 90 s) and **explore** (walk between rooms for 150 s).
+The *smart* bot flees through narrow doors, breaks line of sight, hides away from where she lost it and holds its breath;
+the *panic* bot just runs.
+
+| | Chase: smart escapes | Chase: panic escapes | Explore: survives 150 s |
+|---|---|---|---|
+| Chill shift | 83% | 80% | ~73% |
+| Rage but winnable | ~72% | ~35% | ~73% |
+| Pure rage | ~40% | ~15% | ~45% |
+(40 runs each, ±10–15 points of noise.) What changes between levels:
+
+| Knob | Chill | Rage | Pure rage |
+|---|---|---|---|
+| Her chase speed (you sprint 5.3 m/s) | 3.5 | 4.3 | 4.8 |
+| Sight range / how fast the eye fills | 10 m / ×0.5 | 15 m / ×1 | 18 m / ×1.5 |
+| Hearing | ×0.65 | ×1 | ×1.35 |
+| "Spotted you!" shout (your head start) | 1.4 s | 0.85 s | 0.6 s |
+| Gives up chasing after | 2.2 s out of sight | 3.2 s | 5 s |
+| Hiding spots checked / search radius | 2 / 6 m | 3 / 7 m | 4 / 10 m |
+| Find chance multiplier | ×0.65 | ×1 | ×1.25 |
+| "How did she KNOW?!" (checks your real spot) | never | 12% | 40% |
+| Pretends to leave | 15% | 45% | 75% |
+| Stuck in narrow doors | ×1.4 | ×1 | ×0.75 |
+| Your stamina / recovery | 9 s / 3.2 s | 6.5 s / 4.5 s | 5.5 s / 5.5 s |
 
 ## Patients and tasks
 | Patient | Task | Noise |
